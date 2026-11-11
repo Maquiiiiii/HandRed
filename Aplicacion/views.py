@@ -1,19 +1,4 @@
-"""
-Controladores / Vistas de la aplicación HandRed (Arquitectura MVT).
-Cubre:
-- Criterio 3: Operaciones CRUD completas con ModelForms, validaciones,
-  manejo de excepciones (`ProtectedError`, `IntegrityError`) y `messages.warning`/`success`.
-- Criterios 7, 8 y 9:
-  1. Registro público (`/registro/`) exclusivo para el rol `DONANTE` (sin selector de rol).
-  2. Creación de perfiles privilegiados (`COORDINADOR`, `TRANSPORTISTA`, `ADMINISTRADOR`)
-     restringida exclusivamente al `ADMINISTRADOR` (`/admin/` y `/gestion/usuarios/`).
-  3. Obligatoriedad de autenticación para registrar donaciones (`messages.info`).
-  4. Bloqueo de usuarios anónimos en el listado general de ubicaciones/centros (`messages.warning`).
-  5. Módulo logístico para el rol `TRANSPORTISTA` (`/logistica/`) permitiendo consultar rutas/centros
-     y actualizar el estado de traslado de las donaciones (`EN_TRANSITO`, `ENTREGADA`).
-- Criterios 10, 11 y 12: Sesiones reales en servidor (`request.session`) y consentimiento
-  de cookies en cliente (`cookie_consent`).
-"""
+"""Vistas de acceso, gestión territorial, emergencias y logística"""
 
 from decimal import Decimal, InvalidOperation
 from functools import wraps
@@ -29,8 +14,6 @@ from django.db import IntegrityError, DatabaseError
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from django.http import HttpResponse, JsonResponse
-from django.urls import reverse_lazy
-from django.views.generic import ListView, CreateView, UpdateView, DeleteView
 
 from .models import (
     Rol,
@@ -47,7 +30,6 @@ from .forms import (
     FormularioRegistroDonante,
     FormularioUsuarioPrivilegiado,
     FormUbicacion,
-    UbicacionForm,
     FormCatastrofe,
     FormDonacion,
 )
@@ -55,18 +37,10 @@ from .forms import (
 ROLES_PERMITIDOS = ('ADMINISTRADOR', 'COORDINADOR', 'DONANTE', 'TRANSPORTISTA')
 ROLES_GESTION = ('ADMINISTRADOR', 'COORDINADOR')
 ROLES_LOGISTICA = ('ADMINISTRADOR', 'COORDINADOR', 'TRANSPORTISTA')
-ONE_YEAR_SECONDS = 31536000  # 1 año en segundos (365 días)
-
-
-# ==============================================================================
-# FUNCIONES AUXILIARES DE ROLES, PERMISOS Y SESIONES
-# ==============================================================================
+ONE_YEAR_SECONDS = 31536000
 
 def _obtener_rol_usuario(request):
-    """
-    Determina el rol activo del usuario combinando Django Auth (User, Superuser,
-    Groups, Perfil OneToOne) y las variables de sesión activas.
-    """
+    """Obtiene el rol del usuario autenticado o de la sesión"""
     if request.user.is_authenticated:
         if request.user.is_superuser:
             return 'ADMINISTRADOR'
@@ -85,17 +59,12 @@ def _obtener_rol_usuario(request):
     rol_sesion = request.session.get('perfil', 'DONANTE')
     return rol_sesion if rol_sesion in ROLES_PERMITIDOS else 'DONANTE'
 
-
 def _esta_autenticado(request):
-    """Verifica si el usuario tiene sesión válida en Django Auth o en request.session."""
+    """Comprueba si existe una sesión autenticada"""
     return bool(request.user.is_authenticated or request.session.get('is_auth', False))
 
-
 def _sincronizar_usuario_django(usuario_bd, raw_password=None):
-    """
-    Garantiza que todo usuario validado en la tabla `usuarios` cuente con su
-    contraparte en `auth_user` y su `Perfil` (OneToOneField).
-    """
+    """Sincroniza el usuario de dominio con Django y su perfil de acceso"""
     rol_nombre = usuario_bd.rol.nombre if usuario_bd.rol_id else 'DONANTE'
     user_django, _ = User.objects.get_or_create(
         username=usuario_bd.username,
@@ -120,9 +89,8 @@ def _sincronizar_usuario_django(usuario_bd, raw_password=None):
     )
     return user_django
 
-
 def _obtener_preferencias_perfil(usuario_bd=None, user_django=None):
-    """Obtiene el rol y preferencias de notificaciones del usuario autenticado."""
+    """Obtiene el rol y la preferencia de notificaciones"""
     rol_nombre = 'DONANTE'
     notificaciones = 'true'
 
@@ -142,14 +110,8 @@ def _obtener_preferencias_perfil(usuario_bd=None, user_django=None):
 
     return rol_nombre, notificaciones
 
-
 def rol_requerido(*roles_permitidos):
-    """
-    Decorador de control de acceso basado en roles (RBAC) y autenticación nativa.
-    - Si el usuario no ha iniciado sesión, redirige a `login` con `messages.warning`.
-    - Si el usuario está autenticado pero su rol no tiene privilegios suficientes,
-      bloquea el acceso directo por URL y redirige con `messages.error`.
-    """
+    """Restringe el acceso a los roles indicados"""
     def decorator(view_func):
         @wraps(view_func)
         def _wrapped_view(request, *args, **kwargs):
@@ -158,14 +120,14 @@ def rol_requerido(*roles_permitidos):
                     request,
                     'Acceso restringido: debes iniciar sesión para acceder a este módulo.'
                 )
-                return redirect(f"/login/?next={request.path}")
+                return redirect(f'/login/?next={request.path}')
 
             rol_actual = _obtener_rol_usuario(request)
             if roles_permitidos and rol_actual not in roles_permitidos and not request.user.is_superuser:
                 messages.error(
                     request,
                     f'Permiso denegado: tu rol actual ({rol_actual}) no está autorizado para ejecutar esta acción. '
-                    f'Se requiere perfil de {", ".join(roles_permitidos)}.'
+                    f'Se requiere perfil de {', '.join(roles_permitidos)}.'
                 )
                 if 'ubicacion' in request.path and _esta_autenticado(request):
                     return redirect('listar_ubicaciones')
@@ -175,12 +137,8 @@ def rol_requerido(*roles_permitidos):
         return _wrapped_view
     return decorator
 
-
 def _construir_contexto_comun(request, incrementar_visita=True):
-    """
-    Construye el contexto transversal de Sesiones (`request.session`) y Cookies
-    (`request.COOKIES`) para todas las vistas de la aplicación.
-    """
+    """Prepara los datos de usuario, sesión y cookies para las plantillas"""
     if incrementar_visita and request.method == 'GET':
         request.session['contador_visitas'] = request.session.get('contador_visitas', 0) + 1
     if 'inicio_sesion_ts' not in request.session:
@@ -226,17 +184,8 @@ def _construir_contexto_comun(request, incrementar_visita=True):
         'sesion_ultimo_filtro': request.session.get('ultimo_filtro'),
     }
 
-
-# ==============================================================================
-# CRITERIOS 7, 8 Y 9: REGISTRO PÚBLICO (SOLO DONANTE), LOGIN Y LOGOUT SEGURO
-# ==============================================================================
-
 def registro_view(request):
-    """
-    Vista de registro público (`/registro/`).
-    Por regla de negocio estricta, cualquier usuario registrado por esta vía
-    recibe única y exclusivamente el rol de `DONANTE` (sin selector de roles).
-    """
+    """Registra un donante e inicia su sesión"""
     if _esta_autenticado(request):
         return redirect('dashboard')
 
@@ -251,7 +200,7 @@ def registro_view(request):
         password = form.cleaned_data['password']
 
         try:
-            # 1. Crear usuario nativo en Django Auth (siempre sin privilegios de staff/superuser)
+
             user_django = User.objects.create_user(
                 username=username,
                 email=email,
@@ -264,7 +213,6 @@ def registro_view(request):
             grupo_donante, _ = Group.objects.get_or_create(name='Donante')
             user_django.groups.add(grupo_donante)
 
-            # 2. Asociar Perfil OneToOne con rol fijo DONANTE
             Perfil.objects.create(
                 user=user_django,
                 rol='DONANTE',
@@ -274,7 +222,6 @@ def registro_view(request):
                 preferencia_notificaciones=True,
             )
 
-            # Sincronizar el usuario de dominio.
             rol_donante_obj, _ = Rol.objects.get_or_create(
                 nombre='DONANTE',
                 defaults={'descripcion': 'Donante / Voluntario registrado'}
@@ -291,7 +238,6 @@ def registro_view(request):
             usuario_dom.set_password(password)
             usuario_dom.save()
 
-            # 4. Iniciar sesión automáticamente como Donante
             login(request, user_django)
             request.session['username'] = username
             request.session['is_auth'] = True
@@ -309,20 +255,15 @@ def registro_view(request):
 
     return render(request, 'donaciones/registro.html', {'form': form})
 
-
 def _obtener_ip_cliente(request):
-    """Extrae la dirección IP del cliente considerando cabeceras de proxy o conexión directa."""
+    """Obtiene la IP de la solicitud"""
     x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
     if x_forwarded_for:
         return x_forwarded_for.split(',')[0].strip()
     return request.META.get('REMOTE_ADDR', '127.0.0.1')
 
-
 def _obtener_o_crear_auditoria_login(username, ip_address=None):
-    """
-    Obtiene o inicializa el registro `LoginSecurityAudit` para un nombre de usuario
-    y lo mantiene sincronizado con `User`, `Perfil` y `Usuario`.
-    """
+    """Obtiene la auditoría y recupera los bloqueos del perfil"""
     user_django = User.objects.filter(username__iexact=username).first()
     if user_django is None:
         try:
@@ -349,7 +290,6 @@ def _obtener_o_crear_auditoria_login(username, ip_address=None):
         audit.username = user_django.username
         audit.save(update_fields=['user', 'username'])
 
-    # Sincronizar si el Perfil tenía estado de bloqueo previo cargado directamente
     if user_django is not None and hasattr(user_django, 'perfil') and user_django.perfil:
         p = user_django.perfil
         modificado = False
@@ -371,12 +311,8 @@ def _obtener_o_crear_auditoria_login(username, ip_address=None):
 
     return audit, user_django
 
-
 def _ejecutar_desbloqueo_usuario(user_django=None, audit=None):
-    """
-    Reinicia a cero el contador de fallos, limpia marcas temporales de castigo
-    y reactiva la cuenta (`is_active = True`) tanto en Django Auth como en Dominio.
-    """
+    """Restablece la auditoría y reactiva la cuenta del usuario"""
     username_objetivo = None
 
     if audit is not None:
@@ -415,17 +351,8 @@ def _ejecutar_desbloqueo_usuario(user_django=None, audit=None):
 
     return username_objetivo
 
-
 def login_view(request):
-    """
-    Vista de inicio de sesión con Sistema Antifuerza Bruta Escalonado:
-    - 3 fallos acumulados  -> Bloqueo temporal por 20 segundos.
-    - 6 fallos acumulados  -> Bloqueo temporal por 5 minutos.
-    - 9 fallos acumulados  -> Bloqueo temporal por 30 minutos.
-    - 12 fallos acumulados -> Bloqueo Permanente (Permaban) e inactivación de cuenta.
-    - Si el usuario acierta sus credenciales fuera de un periodo de castigo activo,
-      el contador de intentos fallidos se reinicia automáticamente a cero.
-    """
+    """Valida el acceso y aplica los bloqueos por intentos fallidos"""
     if _esta_autenticado(request):
         return redirect('dashboard')
 
@@ -444,9 +371,6 @@ def login_view(request):
 
         audit, user_django = _obtener_o_crear_auditoria_login(usuario, ip_address=ip_cliente)
 
-        # ----------------------------------------------------------------------
-        # 1. VERIFICAR SI EL USUARIO TIENE BLOQUEO PERMANENTE (PERMABAN)
-        # ----------------------------------------------------------------------
         es_permaban = (
             audit.is_banned
             or audit.estado_bloqueo == 'PERMANENTE'
@@ -466,9 +390,6 @@ def login_view(request):
                 'intentos_fallidos': max(audit.intentos_fallidos, 12),
             })
 
-        # ----------------------------------------------------------------------
-        # 2. VERIFICAR SI EL USUARIO ESTÁ EN CASTIGO TEMPORAL ACTIVO
-        # ----------------------------------------------------------------------
         if audit.esta_bloqueado_temporalmente(ahora=ahora):
             seg_restantes = audit.segundos_restantes(ahora=ahora)
             tiempo_legible = audit.tiempo_restante_legible(ahora=ahora)
@@ -486,9 +407,6 @@ def login_view(request):
                 'intentos_fallidos': audit.intentos_fallidos,
             })
 
-        # ----------------------------------------------------------------------
-        # 3. VALIDACIÓN DE CREDENCIALES (SIN PENALIZACIÓN TEMPORAL ACTIVA)
-        # ----------------------------------------------------------------------
         autenticado = False
         rol_perfil = 'DONANTE'
         notificaciones_pref = 'true'
@@ -501,7 +419,7 @@ def login_view(request):
             autenticado = True
             rol_perfil, notificaciones_pref = _obtener_preferencias_perfil(user_django=user_django)
         else:
-            # Verificación de respaldo contra tabla de dominio `usuarios`
+
             try:
                 usuario_bd = Usuario.objects.select_related('rol').filter(
                     username__iexact=usuario,
@@ -520,9 +438,6 @@ def login_view(request):
                             user_django=user_django
                         )
 
-        # ----------------------------------------------------------------------
-        # 4. ÉXITO: REINICIAR CONTADOR DE FALLOS A CERO E INICIAR SESIÓN
-        # ----------------------------------------------------------------------
         if autenticado and user_django is not None:
             audit.user = user_django
             audit.restablecer()
@@ -560,9 +475,6 @@ def login_view(request):
 
             return response
 
-        # ----------------------------------------------------------------------
-        # 5. FALLO DE AUTENTICACIÓN: APLICAR ESCALA ANTIFUERZA BRUTA (3/6/9/12)
-        # ----------------------------------------------------------------------
         fallos = audit.registrar_intento_fallido(ip_address=ip_cliente, ahora=ahora)
 
         if fallos >= 12:
@@ -631,12 +543,8 @@ def login_view(request):
 
     return render(request, 'donaciones/login.html', {'form': form})
 
-
 def logout_view(request):
-    """
-    Cierre de sesión seguro: destruye la sesión activa en el servidor
-    (`logout` + `request.session.flush()`) y limpia las cookies de perfil.
-    """
+    """Cierra la sesión y elimina las cookies de usuario"""
     nombre_previo = (
         request.user.username
         if request.user.is_authenticated
@@ -659,17 +567,9 @@ def logout_view(request):
     response.delete_cookie('handred_analytics', path='/')
     return response
 
-
-# ==============================================================================
-# GESTIÓN DE PERFILES PRIVILEGIADOS (EXCLUSIVO PARA ADMINISTRADOR)
-# ==============================================================================
-
 @rol_requerido('ADMINISTRADOR')
 def gestionar_usuarios_roles(request):
-    """
-    Panel interno exclusivo para el rol ADMINISTRADOR que permite crear y asignar
-    usuarios con roles privilegiados (`COORDINADOR`, `TRANSPORTISTA`, `ADMINISTRADOR`).
-    """
+    """Gestiona usuarios y roles desde la cuenta administradora"""
     contexto = _construir_contexto_comun(request, incrementar_visita=False)
     form = FormularioUsuarioPrivilegiado(request.POST or None)
 
@@ -754,16 +654,8 @@ def gestionar_usuarios_roles(request):
     })
     return render(request, 'donaciones/gestion_usuarios.html', contexto)
 
-
-# ==============================================================================
-# PANEL DE DESBANEO Y GESTIÓN DE SEGURIDAD (EXCLUSIVO PARA SUPERADMIN / ADMIN)
-# ==============================================================================
-
 def _sincronizar_usuarios_bloqueados_con_auditoria():
-    """
-    Asegura que cualquier cuenta desactivada o con bloqueo en `Perfil`/`User`
-    tenga su registro espejo en `LoginSecurityAudit` para mostrarse en el panel.
-    """
+    """Incorpora las cuentas bloqueadas al registro de auditoría"""
     ahora = timezone.now()
     perfiles_con_incidencia = Perfil.objects.select_related('user').filter(
         Q(is_banned=True)
@@ -803,16 +695,9 @@ def _sincronizar_usuarios_bloqueados_con_auditoria():
         if modificado:
             audit.save()
 
-
 @rol_requerido('ADMINISTRADOR')
 def panel_desbloqueo_view(request):
-    """
-    Panel de Desbaneo y Gestión de Seguridad accesible únicamente por Superadmin / Administrador.
-    - Lista usuarios actualmente bloqueados (sanción temporal activa y baneo permanente / Permaban).
-    - Muestra: Usuario, Correo, Rol, Número de fallos registrados, Fecha del último intento y Estado actual.
-    - Permite ejecutar la acción "Desbloquear / Restablecer Usuario": reinicia fallos a 0,
-      limpia marcas temporales, reactiva `is_active = True` y notifica con `messages.success`.
-    """
+    """Muestra las cuentas y sus bloqueos al administrador"""
     contexto = _construir_contexto_comun(request, incrementar_visita=False)
 
     if request.method == 'POST':
@@ -870,16 +755,16 @@ def panel_desbloqueo_view(request):
         es_temporal = item.esta_bloqueado_temporalmente(ahora=ahora)
 
         if es_permanente:
-            estado_texto = "Baneado Permanentemente"
-            tipo_sancion = "PERMANENTE"
+            estado_texto = 'Baneado Permanentemente'
+            tipo_sancion = 'PERMANENTE'
             total_permanentes += 1
         elif es_temporal:
-            estado_texto = f"Bloqueado temporalmente: restan {item.tiempo_restante_legible(ahora=ahora)}"
-            tipo_sancion = "TEMPORAL"
+            estado_texto = f'Bloqueado temporalmente: restan {item.tiempo_restante_legible(ahora=ahora)}'
+            tipo_sancion = 'TEMPORAL'
             total_temporales += 1
         elif item.intentos_fallidos > 0:
-            estado_texto = f"Castigo temporal expirado ({item.intentos_fallidos} fallo(s) registrado(s))"
-            tipo_sancion = "OBSERVACION"
+            estado_texto = f'Castigo temporal expirado ({item.intentos_fallidos} fallo(s) registrado(s))'
+            tipo_sancion = 'OBSERVACION'
         else:
             continue
 
@@ -887,7 +772,7 @@ def panel_desbloqueo_view(request):
             'audit_id': item.id,
             'user_id': user_ref.id if user_ref else None,
             'username': item.username,
-            'nombre_completo': f"{user_ref.first_name} {user_ref.last_name}".strip() if user_ref else item.username,
+            'nombre_completo': f'{user_ref.first_name} {user_ref.last_name}'.strip() if user_ref else item.username,
             'email': correo,
             'rol_display': rol_display,
             'rol_codigo': rol_codigo,
@@ -918,14 +803,9 @@ def panel_desbloqueo_view(request):
     })
     return render(request, 'donaciones/panel_desbloqueo.html', contexto)
 
-
 @rol_requerido('ADMINISTRADOR')
 def desbloquear_usuario_view(request, user_id):
-    """
-    Acción dedicada (POST) para desbloquear y restablecer un usuario por su ID de `User`.
-    Reinicia el contador de fallos a 0, limpia marcas temporales, reactiva `is_active = True`
-    y emite `messages.success`.
-    """
+    """Restablece la cuenta del usuario indicado"""
     user_obj = get_object_or_404(User, id=user_id)
     if request.method == 'POST':
         audit_obj = LoginSecurityAudit.objects.filter(
@@ -939,12 +819,9 @@ def desbloquear_usuario_view(request, user_id):
         )
     return redirect('panel_desbloqueo')
 
-
 @rol_requerido('ADMINISTRADOR')
 def desbloquear_auditoria_view(request, audit_id):
-    """
-    Acción dedicada (POST) para desbloquear y restablecer un registro `LoginSecurityAudit` por su ID.
-    """
+    """Restablece el registro de auditoría indicado"""
     audit_obj = get_object_or_404(LoginSecurityAudit, id=audit_id)
     if request.method == 'POST':
         nombre = _ejecutar_desbloqueo_usuario(user_django=audit_obj.user, audit=audit_obj)
@@ -955,18 +832,9 @@ def desbloquear_auditoria_view(request, audit_id):
         )
     return redirect('panel_desbloqueo')
 
-
-# ==============================================================================
-# MÓDULO LOGÍSTICO Y DE DESPACHO (ROL TRANSPORTISTA, COORDINADOR Y ADMIN)
-# ==============================================================================
-
 @rol_requerido('TRANSPORTISTA', 'COORDINADOR', 'ADMINISTRADOR')
 def panel_logistica(request):
-    """
-    Vista operativa para el rol `TRANSPORTISTA` (y gestores):
-    Permite consultar los centros de acopio/rutas asignadas y actualizar el estado
-    de traslado de las donaciones (`REGISTRADA`, `VERIFICADA`, `EN_TRANSITO`, `ENTREGADA`).
-    """
+    """Muestra donaciones y centros al personal de logística"""
     contexto = _construir_contexto_comun(request)
     estado_filtro = request.GET.get('estado', '').strip().upper()
 
@@ -984,13 +852,9 @@ def panel_logistica(request):
     })
     return render(request, 'donaciones/logistica.html', contexto)
 
-
 @rol_requerido('TRANSPORTISTA', 'COORDINADOR', 'ADMINISTRADOR')
 def actualizar_estado_donacion(request, donacion_id):
-    """
-    Permite al Transportista (o Coordinador/Administrador) actualizar el estado
-    de despacho de un aporte humanitario (`VERIFICADA`, `EN_TRANSITO`, `ENTREGADA`).
-    """
+    """Actualiza el estado de una donación"""
     donacion = get_object_or_404(Donacion, id=donacion_id)
     if request.method == 'POST':
         nuevo_estado = request.POST.get('estado', '').strip().upper()
@@ -1007,13 +871,8 @@ def actualizar_estado_donacion(request, donacion_id):
             messages.error(request, 'El estado de traslado seleccionado no es válido.')
     return redirect('panel_logistica')
 
-
-# ==============================================================================
-# CRITERIOS 10, 11 Y 12: DASHBOARD, SESIONES Y CONSENTIMIENTO DE COOKIES
-# ==============================================================================
-
 def dashboard(request):
-    """Panel principal protegido para usuarios autenticados."""
+    """Muestra el panel del usuario autenticado"""
     if not _esta_autenticado(request):
         messages.warning(request, 'Por favor, inicia sesión para acceder a tu panel operativo.')
         return redirect('login')
@@ -1033,12 +892,8 @@ def dashboard(request):
 
     return response
 
-
 def configurar_cookies_perfil(request):
-    """
-    Endpoint GDPR / ePrivacy para registrar el consentimiento (`cookie_consent` por 1 año)
-    y activar o eliminar las cookies no esenciales.
-    """
+    """Guarda el consentimiento y las preferencias de cookies"""
     lang_actual = request.COOKIES.get('lang', 'es-cl')
     perfil_actual = request.COOKIES.get('perfil', request.session.get('perfil', _obtener_rol_usuario(request)))
     notif_sesion = request.session.get('notificaciones_pref', 'true')
@@ -1071,7 +926,7 @@ def configurar_cookies_perfil(request):
     else:
         response = HttpResponse(
             f"Preferencias actualizadas para {request.session.get('username', 'Anónimo')} "
-            f"(idioma previo: {lang_actual})"
+            f'(idioma previo: {lang_actual})'
         )
 
     if consent == 'rejected' or (not pref_enabled and not analytics_enabled):
@@ -1098,9 +953,8 @@ def configurar_cookies_perfil(request):
 
     return response
 
-
 def estado_sesion_cookies(request):
-    """Endpoint JSON de diagnóstico técnico para comparar `request.session` vs `request.COOKIES`."""
+    """Devuelve el estado de la sesión y las cookies"""
     return JsonResponse({
         'servidor_request_session': {
             'session_key': request.session.session_key,
@@ -1115,16 +969,8 @@ def estado_sesion_cookies(request):
         'cliente_request_cookies': dict(request.COOKIES),
     })
 
-
-# ==============================================================================
-# GESTIÓN DE CATÁSTROFES Y REGISTRO AUTENTICADO DE DONACIONES
-# ==============================================================================
-
 def home_catastrofes(request):
-    """
-    Vista pública principal (`home.html`).
-    Muestra únicamente las alertas y catástrofes vigentes para visitantes no autenticados.
-    """
+    """Lista las emergencias y aplica los filtros de búsqueda"""
     contexto = _construir_contexto_comun(request)
     tipo_filtro = request.GET.get('tipo', '').strip().upper()
     busqueda = request.GET.get('q', '').strip()
@@ -1133,7 +979,7 @@ def home_catastrofes(request):
 
     if tipo_filtro in dict(Catastrofe.TIPO_CHOICES):
         catastrofes = catastrofes.filter(tipo=tipo_filtro)
-        request.session['ultimo_filtro'] = f"Tipo: {dict(Catastrofe.TIPO_CHOICES)[tipo_filtro]}"
+        request.session['ultimo_filtro'] = f'Tipo: {dict(Catastrofe.TIPO_CHOICES)[tipo_filtro]}'
         contexto['sesion_ultimo_filtro'] = request.session['ultimo_filtro']
 
     if busqueda:
@@ -1142,7 +988,7 @@ def home_catastrofes(request):
             | Q(ubicacion__icontains=busqueda)
             | Q(descripcion__icontains=busqueda)
         )
-        request.session['ultimo_filtro'] = f"Búsqueda: {busqueda}"
+        request.session['ultimo_filtro'] = f'Búsqueda: {busqueda}'
         contexto['sesion_ultimo_filtro'] = request.session['ultimo_filtro']
 
     total_activas = Catastrofe.objects.filter(activa=True).count()
@@ -1160,17 +1006,11 @@ def home_catastrofes(request):
 
     return response
 
-
 def detalle_y_donar(request, catastrofe_id):
-    """
-    Vista de detalle de una catástrofe, sus centros de acopio vinculados y
-    registro de donaciones.
-    REGLA DE NEGOCIO: Para registrar una donación (POST), el usuario debe estar
-    obligatoriamente autenticado; si es anónimo, es redirigido a `login` con `messages.info`.
-    """
+    """Muestra la emergencia y registra donaciones de usuarios autenticados"""
     catastrofe = get_object_or_404(Catastrofe.objects.select_related('ubicacion_territorial'), id=catastrofe_id)
 
-    request.session['ultima_catastrofe'] = f"{catastrofe.titulo} ({catastrofe.ubicacion})"
+    request.session['ultima_catastrofe'] = f'{catastrofe.titulo} ({catastrofe.ubicacion})'
     request.session['ultima_catastrofe_id'] = catastrofe.id
     if catastrofe.ubicacion_territorial:
         request.session['ultima_ubicacion'] = str(catastrofe.ubicacion_territorial)
@@ -1185,10 +1025,10 @@ def detalle_y_donar(request, catastrofe_id):
     )[:4]
 
     if request.method == 'POST':
-        # Obligatoriedad de autenticación para donar
+
         if not _esta_autenticado(request):
             messages.info(request, 'Debes iniciar sesión para registrar una donación.')
-            return redirect(f"/login/?next={request.path}")
+            return redirect(f'/login/?next={request.path}')
 
         if not catastrofe.activa:
             messages.warning(request, 'Esta campaña de emergencia ya se encuentra cerrada y no admite nuevos aportes.')
@@ -1231,8 +1071,8 @@ def detalle_y_donar(request, catastrofe_id):
             except DatabaseError:
                 messages.error(request, 'Ocurrió un error en la base de datos al registrar la donación.')
         else:
-            errores = "; ".join(
-                f"{err}" for lista in form_donacion.errors.values() for err in lista
+            errores = '; '.join(
+                f'{err}' for lista in form_donacion.errors.values() for err in lista
             )
             messages.error(request, f'Por favor corrige los datos del formulario: {errores}')
 
@@ -1244,10 +1084,9 @@ def detalle_y_donar(request, catastrofe_id):
     })
     return render(request, 'donaciones/detalle.html', contexto)
 
-
 @rol_requerido('ADMINISTRADOR', 'COORDINADOR')
 def crear_catastrofe(request):
-    """Permite a Coordinadores y Administradores registrar una nueva alerta de catástrofe."""
+    """Registra una catástrofe"""
     contexto = _construir_contexto_comun(request, incrementar_visita=False)
     if request.method == 'POST':
         form = FormCatastrofe(request.POST)
@@ -1270,10 +1109,9 @@ def crear_catastrofe(request):
     })
     return render(request, 'donaciones/catastrofe_form.html', contexto)
 
-
 @rol_requerido('ADMINISTRADOR', 'COORDINADOR')
 def editar_catastrofe(request, id):
-    """Permite a Coordinadores y Administradores actualizar los datos de una catástrofe."""
+    """Actualiza una catástrofe"""
     catastrofe = get_object_or_404(Catastrofe, id=id)
     contexto = _construir_contexto_comun(request, incrementar_visita=False)
 
@@ -1299,13 +1137,9 @@ def editar_catastrofe(request, id):
     })
     return render(request, 'donaciones/catastrofe_form.html', contexto)
 
-
 @rol_requerido('ADMINISTRADOR', 'COORDINADOR')
 def eliminar_catastrofe(request, id):
-    """
-    Elimina una catástrofe previa confirmación. Si existen donaciones asociadas
-    protegidas por `ProtectedError`, captura la excepción y notifica con `messages.warning`.
-    """
+    """Elimina una catástrofe sin donaciones asociadas"""
     catastrofe = get_object_or_404(Catastrofe, id=id)
     contexto = _construir_contexto_comun(request, incrementar_visita=False)
 
@@ -1329,30 +1163,21 @@ def eliminar_catastrofe(request, id):
     })
     return render(request, 'donaciones/confirmar_eliminar_catastrofe.html', contexto)
 
-
-# ==============================================================================
-# CRITERIO 3: CRUD COMPLETO DE UBICACIONES (PROTEGIDO CONTRA ANÓNIMOS)
-# ==============================================================================
-
 def listar_ubicaciones(request):
-    """
-    Operación READ (Listado): Lista las ubicaciones territoriales y centros de acopio.
-    REGLA DE NEGOCIO: Un usuario anónimo NO tiene acceso al listado general de
-    centros de acopio ni a su gestión; es redirigido a `login` con `messages.warning`.
-    """
+    """Lista las ubicaciones y aplica los filtros de búsqueda"""
     if not _esta_autenticado(request):
         messages.warning(
             request,
             'Acceso restringido: debes iniciar sesión para consultar el directorio y gestión de centros de acopio.'
         )
-        return redirect(f"/login/?next={request.path}")
+        return redirect(f'/login/?next={request.path}')
 
     contexto = _construir_contexto_comun(request)
     query = request.GET.get('q', '').strip()
     criterio = request.GET.get('criterio', 'todos')
 
     if query:
-        request.session['ultimo_filtro'] = f"Ubicación ({criterio}): {query}"
+        request.session['ultimo_filtro'] = f'Ubicación ({criterio}): {query}'
         contexto['sesion_ultimo_filtro'] = request.session['ultimo_filtro']
         if criterio == 'id':
             if query.isdigit():
@@ -1387,22 +1212,18 @@ def listar_ubicaciones(request):
     })
     return render(request, 'ubicaciones/lista.html', contexto)
 
-
 def detalle_ubicacion(request, id):
-    """
-    Operación READ (Detalle individual): Muestra la ficha de una Ubicación y sus Centros.
-    Protegida contra acceso anónimo (`messages.warning`).
-    """
+    """Muestra la ubicación y sus centros de acopio"""
     if not _esta_autenticado(request):
         messages.warning(
             request,
             'Acceso restringido: debes iniciar sesión para consultar el detalle de centros de acopio.'
         )
-        return redirect(f"/login/?next={request.path}")
+        return redirect(f'/login/?next={request.path}')
 
     ubicacion = get_object_or_404(Ubicacion, id=id)
 
-    request.session['ultima_ubicacion'] = f"{ubicacion.comuna}, {ubicacion.region}"
+    request.session['ultima_ubicacion'] = f'{ubicacion.comuna}, {ubicacion.region}'
     request.session['ultima_ubicacion_id'] = ubicacion.id
 
     contexto = _construir_contexto_comun(request)
@@ -1420,10 +1241,9 @@ def detalle_ubicacion(request, id):
     })
     return render(request, 'ubicaciones/detalle.html', contexto)
 
-
 @rol_requerido('ADMINISTRADOR', 'COORDINADOR')
 def crear_ubicacion(request):
-    """Operación CREATE: Registra una nueva ubicación territorial (`FormUbicacion`)."""
+    """Registra una ubicación territorial"""
     contexto = _construir_contexto_comun(request, incrementar_visita=False)
 
     if request.method == 'POST':
@@ -1431,7 +1251,7 @@ def crear_ubicacion(request):
         if form.is_valid():
             try:
                 nueva_ubicacion = form.save()
-                request.session['ultima_ubicacion'] = f"{nueva_ubicacion.comuna}, {nueva_ubicacion.region}"
+                request.session['ultima_ubicacion'] = f'{nueva_ubicacion.comuna}, {nueva_ubicacion.region}'
                 request.session['ultima_ubicacion_id'] = nueva_ubicacion.id
                 messages.success(
                     request,
@@ -1451,10 +1271,9 @@ def crear_ubicacion(request):
     })
     return render(request, 'ubicaciones/formulario.html', contexto)
 
-
 @rol_requerido('ADMINISTRADOR', 'COORDINADOR')
 def editar_ubicacion(request, id=None, pk=None):
-    """Operación UPDATE: Modifica los datos de una ubicación existente."""
+    """Actualiza una ubicación territorial"""
     ubicacion_id = id or pk
     ubicacion = get_object_or_404(Ubicacion, id=ubicacion_id)
     contexto = _construir_contexto_comun(request, incrementar_visita=False)
@@ -1465,7 +1284,7 @@ def editar_ubicacion(request, id=None, pk=None):
             try:
                 ubicacion_actualizada = form.save()
                 request.session['ultima_ubicacion'] = (
-                    f"{ubicacion_actualizada.comuna}, {ubicacion_actualizada.region}"
+                    f'{ubicacion_actualizada.comuna}, {ubicacion_actualizada.region}'
                 )
                 request.session['ultima_ubicacion_id'] = ubicacion_actualizada.id
                 messages.success(
@@ -1487,18 +1306,14 @@ def editar_ubicacion(request, id=None, pk=None):
     })
     return render(request, 'ubicaciones/formulario.html', contexto)
 
-
 @rol_requerido('ADMINISTRADOR', 'COORDINADOR')
 def eliminar_ubicacion(request, id=None, pk=None):
-    """
-    Operación DELETE: Elimina una ubicación territorial previa confirmación.
-    Captura `ProtectedError` e `IntegrityError` enviando notificación con `messages.warning`.
-    """
+    """Elimina una ubicación sin registros asociados"""
     ubicacion_id = id or pk
     ubicacion = get_object_or_404(Ubicacion, id=ubicacion_id)
 
     if request.method == 'POST':
-        nombre_ubicacion = f"{ubicacion.comuna}, {ubicacion.region}"
+        nombre_ubicacion = f'{ubicacion.comuna}, {ubicacion.region}'
         try:
             ubicacion.delete()
             if request.session.get('ultima_ubicacion_id') == ubicacion_id:
@@ -1520,79 +1335,3 @@ def eliminar_ubicacion(request, id=None, pk=None):
         'emergencias_asociadas': ubicacion.catastrofes.count(),
     })
     return render(request, 'ubicaciones/confirmar_eliminar.html', contexto)
-
-
-# ==============================================================================
-# ALIAS Y VISTAS BASADAS EN CLASES CON MIXINS DE SEGURIDAD RBAC
-# ==============================================================================
-
-iniciar_sesion = login_view
-cerrar_sesion = logout_view
-lista_ubicaciones = listar_ubicaciones
-panel_desbloqueo = panel_desbloqueo_view
-
-
-class AutenticacionRequeridaMixin:
-    """Mixin que exige sesión autenticada para consultar ubicaciones."""
-    def dispatch(self, request, *args, **kwargs):
-        if not _esta_autenticado(request):
-            messages.warning(
-                request,
-                'Acceso restringido: debes iniciar sesión para consultar el directorio de ubicaciones.'
-            )
-            return redirect(f"/login/?next={request.path}")
-        return super().dispatch(request, *args, **kwargs)
-
-
-class RolGestorUbicacionMixin(AutenticacionRequeridaMixin):
-    """
-    Mixin RBAC que restringe la creación, edición y eliminación de Ubicaciones
-    exclusivamente a los roles COORDINADOR y ADMINISTRADOR, bloqueando a DONANTE
-    y TRANSPORTISTA.
-    """
-    roles_autorizados = ('ADMINISTRADOR', 'COORDINADOR')
-
-    def dispatch(self, request, *args, **kwargs):
-        if not _esta_autenticado(request):
-            messages.warning(
-                request,
-                'Acceso restringido: debes iniciar sesión para acceder a este módulo.'
-            )
-            return redirect(f"/login/?next={request.path}")
-
-        rol_actual = _obtener_rol_usuario(request)
-        if rol_actual not in self.roles_autorizados and not request.user.is_superuser:
-            messages.error(
-                request,
-                f'Permiso denegado: el rol {rol_actual} solo tiene permiso de lectura/consulta '
-                f'y no puede crear, editar ni eliminar ubicaciones.'
-            )
-            return redirect('listar_ubicaciones')
-
-        return super().dispatch(request, *args, **kwargs)
-
-
-class UbicacionLista(AutenticacionRequeridaMixin, ListView):
-    model = Ubicacion
-    template_name = 'ubicaciones/lista.html'
-    context_object_name = 'ubicaciones'
-
-
-class UbicacionCrear(RolGestorUbicacionMixin, CreateView):
-    model = Ubicacion
-    form_class = FormUbicacion
-    template_name = 'ubicaciones/formulario.html'
-    success_url = reverse_lazy('listar_ubicaciones')
-
-
-class UbicacionEditar(RolGestorUbicacionMixin, UpdateView):
-    model = Ubicacion
-    form_class = FormUbicacion
-    template_name = 'ubicaciones/formulario.html'
-    success_url = reverse_lazy('listar_ubicaciones')
-
-
-class UbicacionEliminar(RolGestorUbicacionMixin, DeleteView):
-    model = Ubicacion
-    template_name = 'ubicaciones/confirmar_eliminar.html'
-    success_url = reverse_lazy('listar_ubicaciones')

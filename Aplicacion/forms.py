@@ -1,18 +1,4 @@
-"""
-Formularios de validación rigurosa de la aplicación HandRed (Seguridad y RBAC).
-Implementa:
-- Validadores con expresiones regulares (`RegexValidator`) y métodos `clean_<campo>` estrictos:
-  * Teléfono chileno (nacional e internacional con/sin espacios) y normalización E.164 (`+569XXXXXXXX`).
-  * Nombres y Apellidos (exclusivamente alfabeto español con tildes, diéresis, ñ y espacios simples;
-    rechazo total de emojis, números, símbolos matemáticos, glifos y caracteres de control).
-  * Contraseña (exclusivamente ASCII imprimible estándar y símbolos de puntuación seguros;
-    prohibición de emojis, caracteres Unicode invisibles/de ancho cero y aplicación de validadores
-    nativos de longitud y complejidad de Django Auth).
-- FormularioLogin (`AuthenticationForm` nativo de Django).
-- FormularioRegistroDonante (Registro público exclusivo para rol DONANTE, sin selector de rol).
-- FormularioUsuarioPrivilegiado y FormularioEdicionUsuario (Creación y edición de usuarios).
-- FormUbicacion, FormCatastrofe, FormDonacion y FormCentroAcopio.
-"""
+"""Formularios y validaciones de HandRed"""
 
 import re
 import unicodedata
@@ -25,7 +11,6 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import RegexValidator
 from .models import (
     Ubicacion,
-    CentroAcopio,
     Catastrofe,
     Donacion,
     Perfil,
@@ -37,25 +22,21 @@ from .models import (
     normalizar_telefono_chileno,
 )
 
-# ==============================================================================
-# EXPRESIONES REGULARES Y FUNCIONES DE VALIDACIÓN ESTRICTA DE SEGURIDAD
-# ==============================================================================
-
 PATRON_TELEFONO_CHILENO = re.compile(r'^(?:\+?56 *)?[2-9](?: *[0-9]){8}$')
 PATRON_NOMBRE_ESPANOL = re.compile(r'^[A-Za-zÁÉÍÓÚáéíóúÑñÜü]+(?: [A-Za-zÁÉÍÓÚáéíóúÑñÜü]+)*$')
 PATRON_PASSWORD_ASCII = re.compile(r'^[A-Za-z0-9@$!%*?&._\-#^+=~/:;,<>(){}\[\]|\\\'\"`]+$')
 PATRON_USERNAME_SEGURO = re.compile(r'^[A-Za-z0-9._\-]+$')
 
 CARACTERES_INVISIBLES_PROHIBIDOS = {
-    '\u200b',  # Zero-width space
-    '\u200c',  # Zero-width non-joiner
-    '\u200d',  # Zero-width joiner
-    '\u200e',  # Left-to-right mark
-    '\u200f',  # Right-to-left mark
-    '\u2060',  # Word joiner
-    '\ufeff',  # Zero-width no-break space (BOM)
-    '\u00a0',  # Non-breaking space
-    '\u202a', '\u202b', '\u202c', '\u202d', '\u202e',  # Bidi overrides
+    '\u200b',
+    '\u200c',
+    '\u200d',
+    '\u200e',
+    '\u200f',
+    '\u2060',
+    '\ufeff',
+    '\xa0',
+    '\u202a', '\u202b', '\u202c', '\u202d', '\u202e',
 }
 
 validador_username_ascii = RegexValidator(
@@ -63,9 +44,8 @@ validador_username_ascii = RegexValidator(
     message='El nombre de usuario solo puede contener letras ASCII (sin tildes), números, puntos, guiones y guiones bajos.'
 )
 
-
 def _contiene_caracteres_control_o_invisibles(texto):
-    """Detecta caracteres de control ASCII/Unicode o caracteres invisibles de ancho cero."""
+    """Detecta caracteres de control o invisibles"""
     for ch in texto:
          code = ord(ch)
          if code < 32 or 127 <= code <= 159:
@@ -77,14 +57,8 @@ def _contiene_caracteres_control_o_invisibles(texto):
              return True
     return False
 
-
-def validar_nombre_espanol_estricto(valor, etiqueta="El nombre"):
-    """
-    Valida que Nombres/Apellidos contengan únicamente caracteres alfabéticos del
-    español (incluyendo tildes, diéresis y ñ) y espacios simples.
-    Rechaza números, emojis, iconos, símbolos matemáticos, caracteres de control
-    y espacios múltiples consecutivos.
-    """
+def validar_nombre_espanol_estricto(valor, etiqueta='El nombre'):
+    """Valida nombres con letras del español y espacios simples"""
     if valor is None:
         raise forms.ValidationError(f'{etiqueta} es obligatorio.')
 
@@ -114,15 +88,8 @@ def validar_nombre_espanol_estricto(valor, etiqueta="El nombre"):
 
     return limpio
 
-
 def validar_y_normalizar_telefono_chileno(valor, obligatorio=False):
-    """
-    Valida números telefónicos chilenos nacionales e internacionales con o sin
-    código de país (+56 / 56) y con o sin espacios:
-    Ejemplos válidos: '+569 1204 2510', '950541083', '+56 9 5054 1083', '+56912345678'.
-    Rechaza letras, símbolos extraños, guiones, emojis o caracteres de control,
-    y normaliza el resultado a formato E.164 (+569XXXXXXXX).
-    """
+    """Valida y normaliza el teléfono chileno"""
     if valor is None:
         if obligatorio:
             raise forms.ValidationError('El número de teléfono es obligatorio.')
@@ -140,7 +107,6 @@ def validar_y_normalizar_telefono_chileno(valor, obligatorio=False):
             raise forms.ValidationError('El número de teléfono es obligatorio.')
         return ''
 
-    # Verificar que solo existan dígitos ASCII, espacios simples y opcionalmente '+' al inicio
     for ch in limpio:
         if ch not in '0123456789+ ':
             raise forms.ValidationError(
@@ -155,16 +121,8 @@ def validar_y_normalizar_telefono_chileno(valor, obligatorio=False):
 
     return normalizar_telefono_chileno(limpio)
 
-
 def validar_password_ascii_y_complejidad(password, username='', nombres='', apellidos='', email='', user_instance=None):
-    """
-    Valida que la contraseña:
-    1. Contenga exclusivamente caracteres ASCII imprimibles estándar (alfanuméricos y
-       símbolos de puntuación como @$!%*?&._-).
-    2. Prohíba estrictamente emojis, espacios, caracteres de control, caracteres Unicode
-       invisibles o de ancho cero y glifos raros.
-    3. Cumpla los validadores nativos de longitud y complejidad de Django (`validate_password`).
-    """
+    """Valida los caracteres y la complejidad de la contraseña"""
     if not password:
         raise forms.ValidationError('Debe ingresar una contraseña.')
 
@@ -190,7 +148,6 @@ def validar_password_ascii_y_complejidad(password, username='', nombres='', apel
     if len(texto_pwd) < 8:
         raise forms.ValidationError('La contraseña debe tener una longitud mínima de 8 caracteres.')
 
-    # Aplicar validadores nativos de longitud y complejidad de Django Auth
     usuario_eval = user_instance or User(
         username=username or '',
         first_name=nombres or '',
@@ -225,59 +182,58 @@ REGIONES_CHILE = [
 ]
 
 COMUNAS_POR_REGION = {
-    "Arica y Parinacota": [
-        "Arica", "Camarones", "General Lagos", "Putre"
+    'Arica y Parinacota': [
+        'Arica', 'Camarones', 'General Lagos', 'Putre'
     ],
-    "Tarapacá": [
-        "Alto Hospicio", "Camiña", "Colchane", "Huara", "Iquique", "Pica", "Pozo Almonte"
+    'Tarapacá': [
+        'Alto Hospicio', 'Camiña', 'Colchane', 'Huara', 'Iquique', 'Pica', 'Pozo Almonte'
     ],
-    "Antofagasta": [
-        "Antofagasta", "Calama", "María Elena", "Mejillones", "Ollagüe", "San Pedro de Atacama", "Sierra Gorda", "Taltal", "Tocopilla"
+    'Antofagasta': [
+        'Antofagasta', 'Calama', 'María Elena', 'Mejillones', 'Ollagüe', 'San Pedro de Atacama', 'Sierra Gorda', 'Taltal', 'Tocopilla'
     ],
-    "Atacama": [
-        "Alto del Carmen", "Caldera", "Chañaral", "Copiapó", "Diego de Almagro", "Freirina", "Huasco", "Tierra Amarilla", "Vallenar"
+    'Atacama': [
+        'Alto del Carmen', 'Caldera', 'Chañaral', 'Copiapó', 'Diego de Almagro', 'Freirina', 'Huasco', 'Tierra Amarilla', 'Vallenar'
     ],
-    "Coquimbo": [
-        "Andacollo", "Canela", "Combarbalá", "Coquimbo", "Illapel", "La Higuera", "La Serena", "Los Vilos", "Monte Patria", "Ovalle", "Paihuano", "Punitaqui", "Río Hurtado", "Salamanca", "Vicuña"
+    'Coquimbo': [
+        'Andacollo', 'Canela', 'Combarbalá', 'Coquimbo', 'Illapel', 'La Higuera', 'La Serena', 'Los Vilos', 'Monte Patria', 'Ovalle', 'Paihuano', 'Punitaqui', 'Río Hurtado', 'Salamanca', 'Vicuña'
     ],
-    "Valparaíso": [
-        "Algarrobo", "Cabildo", "Calera", "Calle Larga", "Cartagena", "Casablanca", "Catemu", "Concón", "El Quisco", "El Tabo", "Hijuelas", "Isla de Pascua", "Juan Fernández", "La Cruz", "La Ligua", "Limache", "Llay-Llay", "Los Andes", "Nogales", "Olmué", "Panquehue", "Papudo", "Petorca", "Puchuncaví", "Putaendo", "Quillota", "Quilpué", "Quintero", "Rinconada", "San Antonio", "San Esteban", "San Felipe", "Santa María", "Santo Domingo", "Valparaíso", "Villa Alemana", "Viña del Mar", "Zapallar"
+    'Valparaíso': [
+        'Algarrobo', 'Cabildo', 'Calera', 'Calle Larga', 'Cartagena', 'Casablanca', 'Catemu', 'Concón', 'El Quisco', 'El Tabo', 'Hijuelas', 'Isla de Pascua', 'Juan Fernández', 'La Cruz', 'La Ligua', 'Limache', 'Llay-Llay', 'Los Andes', 'Nogales', 'Olmué', 'Panquehue', 'Papudo', 'Petorca', 'Puchuncaví', 'Putaendo', 'Quillota', 'Quilpué', 'Quintero', 'Rinconada', 'San Antonio', 'San Esteban', 'San Felipe', 'Santa María', 'Santo Domingo', 'Valparaíso', 'Villa Alemana', 'Viña del Mar', 'Zapallar'
     ],
-    "Metropolitana de Santiago": [
-        "Alhué", "Buin", "Calera de Tango", "Cerrillos", "Cerro Navia", "Colina", "Conchalí", "Curacaví", "El Bosque", "El Monte", "Estación Central", "Huechuraba", "Independencia", "Isla de Maipo", "La Cisterna", "La Florida", "La Granja", "La Pintana", "La Reina", "Lampa", "Las Condes", "Lo Barnechea", "Lo Espejo", "Lo Prado", "Macul", "Maipú", "María Pinto", "Melipilla", "Ñuñoa", "Padre Hurtado", "Paine", "Pedro Aguirre Cerda", "Peñaflor", "Peñalolén", "Pirque", "Providencia", "Pudahuel", "Puente Alto", "Quilicura", "Quinta Normal", "Recoleta", "Renca", "San Bernardo", "San Joaquín", "San José de Maipo", "San Miguel", "San Pedro", "San Ramón", "Santiago", "Talagante", "Tiltil", "Vitacura"
+    'Metropolitana de Santiago': [
+        'Alhué', 'Buin', 'Calera de Tango', 'Cerrillos', 'Cerro Navia', 'Colina', 'Conchalí', 'Curacaví', 'El Bosque', 'El Monte', 'Estación Central', 'Huechuraba', 'Independencia', 'Isla de Maipo', 'La Cisterna', 'La Florida', 'La Granja', 'La Pintana', 'La Reina', 'Lampa', 'Las Condes', 'Lo Barnechea', 'Lo Espejo', 'Lo Prado', 'Macul', 'Maipú', 'María Pinto', 'Melipilla', 'Ñuñoa', 'Padre Hurtado', 'Paine', 'Pedro Aguirre Cerda', 'Peñaflor', 'Peñalolén', 'Pirque', 'Providencia', 'Pudahuel', 'Puente Alto', 'Quilicura', 'Quinta Normal', 'Recoleta', 'Renca', 'San Bernardo', 'San Joaquín', 'San José de Maipo', 'San Miguel', 'San Pedro', 'San Ramón', 'Santiago', 'Talagante', 'Tiltil', 'Vitacura'
     ],
-    "Libertador General Bernardo O'Higgins": [
-        "Chépica", "Chimbarongo", "Codegua", "Coinco", "Coltauco", "Doñihue", "Graneros", "La Estrella", "Las Cabras", "Litueche", "Lolol", "Machalí", "Malloa", "Marchihue", "Mostazal", "Nancagua", "Navidad", "Olivar", "Palmilla", "Paredones", "Peralillo", "Peumo", "Pichidegua", "Pichilemu", "Placilla", "Pumanque", "Quinta de Tilcoco", "Rancagua", "Rengo", "Requínoa", "San Fernando", "San Vicente", "Santa Cruz"
+    'Libertador General Bernardo O\'Higgins': [
+        'Chépica', 'Chimbarongo', 'Codegua', 'Coinco', 'Coltauco', 'Doñihue', 'Graneros', 'La Estrella', 'Las Cabras', 'Litueche', 'Lolol', 'Machalí', 'Malloa', 'Marchihue', 'Mostazal', 'Nancagua', 'Navidad', 'Olivar', 'Palmilla', 'Paredones', 'Peralillo', 'Peumo', 'Pichidegua', 'Pichilemu', 'Placilla', 'Pumanque', 'Quinta de Tilcoco', 'Rancagua', 'Rengo', 'Requínoa', 'San Fernando', 'San Vicente', 'Santa Cruz'
     ],
-    "Maule": [
-        "Cauquenes", "Chanco", "Colbún", "Constitución", "Curepto", "Curicó", "Empedrado", "Hualañé", "Licantén", "Linares", "Longaví", "Maule", "Molina", "Parral", "Pelarco", "Pelluhue", "Pencahue", "Rauco", "Retiro", "Río Claro", "Romeral", "Sagrada Familia", "San Clemente", "San Javier", "San Rafael", "Talca", "Teno", "Vichuquén", "Villa Alegre", "Yerbas Buenas"
+    'Maule': [
+        'Cauquenes', 'Chanco', 'Colbún', 'Constitución', 'Curepto', 'Curicó', 'Empedrado', 'Hualañé', 'Licantén', 'Linares', 'Longaví', 'Maule', 'Molina', 'Parral', 'Pelarco', 'Pelluhue', 'Pencahue', 'Rauco', 'Retiro', 'Río Claro', 'Romeral', 'Sagrada Familia', 'San Clemente', 'San Javier', 'San Rafael', 'Talca', 'Teno', 'Vichuquén', 'Villa Alegre', 'Yerbas Buenas'
     ],
-    "Ñuble": [
-        "Bulnes", "Chillán", "Chillán Viejo", "Cobquecura", "Coelemu", "Coihueco", "El Carmen", "Ninhue", "Ñiquén", "Pemuco", "Pinto", "Portezuelo", "Quillón", "Quirihue", "Ránquil", "San Carlos", "San Fabián", "San Ignacio", "San Nicolás", "Treguaco", "Yungay"
+    'Ñuble': [
+        'Bulnes', 'Chillán', 'Chillán Viejo', 'Cobquecura', 'Coelemu', 'Coihueco', 'El Carmen', 'Ninhue', 'Ñiquén', 'Pemuco', 'Pinto', 'Portezuelo', 'Quillón', 'Quirihue', 'Ránquil', 'San Carlos', 'San Fabián', 'San Ignacio', 'San Nicolás', 'Treguaco', 'Yungay'
     ],
-    "Biobío": [
-        "Alto Biobío", "Antuco", "Arauco", "Cabrero", "Cañete", "Chiguayante", "Concepción", "Contulmo", "Coronel", "Curanilahue", "Florida", "Hualpén", "Hualqui", "Laja", "Lebu", "Los Álamos", "Los Ángeles", "Lota", "Mulchén", "Nacimiento", "Negrete", "Penco", "Quilaco", "Quilleco", "San Pedro de la Paz", "San Rosendo", "Santa Bárbara", "Santa Juana", "Talcahuano", "Tirúa", "Tomé", "Tucapel", "Yumbel"
+    'Biobío': [
+        'Alto Biobío', 'Antuco', 'Arauco', 'Cabrero', 'Cañete', 'Chiguayante', 'Concepción', 'Contulmo', 'Coronel', 'Curanilahue', 'Florida', 'Hualpén', 'Hualqui', 'Laja', 'Lebu', 'Los Álamos', 'Los Ángeles', 'Lota', 'Mulchén', 'Nacimiento', 'Negrete', 'Penco', 'Quilaco', 'Quilleco', 'San Pedro de la Paz', 'San Rosendo', 'Santa Bárbara', 'Santa Juana', 'Talcahuano', 'Tirúa', 'Tomé', 'Tucapel', 'Yumbel'
     ],
-    "La Araucanía": [
-        "Angol", "Carahue", "Cholchol", "Collipulli", "Cunco", "Curacautín", "Curarrehue", "Ercilla", "Freire", "Galvarino", "Gorbea", "Lautaro", "Loncoche", "Lonquimay", "Los Sauces", "Lumaco", "Melipeuco", "Nueva Imperial", "Padre Las Casas", "Perquenco", "Pitrufquén", "Pucón", "Purén", "Renaico", "Saavedra", "Temuco", "Teodoro Schmidt", "Toltén", "Traiguén", "Victoria", "Vilcún", "Villarrica"
+    'La Araucanía': [
+        'Angol', 'Carahue', 'Cholchol', 'Collipulli', 'Cunco', 'Curacautín', 'Curarrehue', 'Ercilla', 'Freire', 'Galvarino', 'Gorbea', 'Lautaro', 'Loncoche', 'Lonquimay', 'Los Sauces', 'Lumaco', 'Melipeuco', 'Nueva Imperial', 'Padre Las Casas', 'Perquenco', 'Pitrufquén', 'Pucón', 'Purén', 'Renaico', 'Saavedra', 'Temuco', 'Teodoro Schmidt', 'Toltén', 'Traiguén', 'Victoria', 'Vilcún', 'Villarrica'
     ],
-    "Los Ríos": [
-        "Corral", "Futrono", "La Unión", "Lago Ranco", "Lanco", "Los Lagos", "Máfil", "Mariquina", "Paillaco", "Panguipulli", "Río Bueno", "Valdivia"
+    'Los Ríos': [
+        'Corral', 'Futrono', 'La Unión', 'Lago Ranco', 'Lanco', 'Los Lagos', 'Máfil', 'Mariquina', 'Paillaco', 'Panguipulli', 'Río Bueno', 'Valdivia'
     ],
-    "Los Lagos": [
-        "Ancud", "Calbuco", "Castro", "Chaitén", "Chonchi", "Cochamó", "Curaco de Vélez", "Dalcahue", "Fresia", "Frutillar", "Futaleufú", "Hualaihué", "Llanquihue", "Los Muermos", "Maullín", "Osorno", "Palena", "Puerto Montt", "Puerto Octay", "Puerto Varas", "Puqueldón", "Purranque", "Puyehue", "Queilén", "Quellón", "Quemchi", "Quinchao", "Río Negro", "San Juan de la Costa", "San Pablo"
+    'Los Lagos': [
+        'Ancud', 'Calbuco', 'Castro', 'Chaitén', 'Chonchi', 'Cochamó', 'Curaco de Vélez', 'Dalcahue', 'Fresia', 'Frutillar', 'Futaleufú', 'Hualaihué', 'Llanquihue', 'Los Muermos', 'Maullín', 'Osorno', 'Palena', 'Puerto Montt', 'Puerto Octay', 'Puerto Varas', 'Puqueldón', 'Purranque', 'Puyehue', 'Queilén', 'Quellón', 'Quemchi', 'Quinchao', 'Río Negro', 'San Juan de la Costa', 'San Pablo'
     ],
-    "Aysén del General Carlos Ibáñez del Campo": [
-        "Aysén", "Chile Chico", "Cisnes", "Cochrane", "Coyhaique", "Guaitecas", "Lago Verde", "O'Higgins", "Río Ibáñez", "Tortel"
+    'Aysén del General Carlos Ibáñez del Campo': [
+        'Aysén', 'Chile Chico', 'Cisnes', 'Cochrane', 'Coyhaique', 'Guaitecas', 'Lago Verde', 'O\'Higgins', 'Río Ibáñez', 'Tortel'
     ],
-    "Magallanes y de la Antártica Chilena": [
-        "Antártica", "Cabo de Hornos", "Laguna Blanca", "Natales", "Porvenir", "Primavera", "Punta Arenas", "Río Verde", "San Gregorio", "Timaukel", "Torres del Paine"
+    'Magallanes y de la Antártica Chilena': [
+        'Antártica', 'Cabo de Hornos', 'Laguna Blanca', 'Natales', 'Porvenir', 'Primavera', 'Punta Arenas', 'Río Verde', 'San Gregorio', 'Timaukel', 'Torres del Paine'
     ]
 }
 
-
 def normalizar_region(valor):
-    """Normaliza nombres previos guardados en la BD (ej: 'Región del Maule' a 'Maule')."""
+    """Normaliza los nombres de regiones guardados anteriormente"""
     if not valor:
         return valor
     for clave, etiqueta in REGIONES_CHILE:
@@ -289,14 +245,10 @@ def normalizar_region(valor):
             return clave
     return valor
 
-
 class FormularioLogin(AuthenticationForm):
-    """
-    Formulario de autenticación nativo de Django (`AuthenticationForm`)
-    personalizado para la interfaz de acceso de HandRed.
-    """
+    """Valida las credenciales con el formulario de Django"""
     username = forms.CharField(
-        label="Nombre de usuario",
+        label='Nombre de usuario',
         max_length=150,
         widget=forms.TextInput(attrs={
             'id': 'id_username',
@@ -306,7 +258,7 @@ class FormularioLogin(AuthenticationForm):
         })
     )
     password = forms.CharField(
-        label="Contraseña",
+        label='Contraseña',
         strip=False,
         widget=forms.PasswordInput(attrs={
             'id': 'id_password',
@@ -315,15 +267,10 @@ class FormularioLogin(AuthenticationForm):
         })
     )
 
-
 class FormularioRegistroDonante(forms.Form):
-    """
-    Formulario de registro público con validaciones estrictas de seguridad.
-    Por regla de negocio y seguridad (RBAC), NO expone selector de rol:
-    asigna única y exclusivamente el perfil de 'DONANTE'.
-    """
+    """Formulario de registro público con validaciones estrictas de seguridad"""
     username = forms.CharField(
-        label="Nombre de usuario",
+        label='Nombre de usuario',
         max_length=150,
         strip=False,
         validators=[validador_username_ascii],
@@ -333,33 +280,33 @@ class FormularioRegistroDonante(forms.Form):
         })
     )
     nombres = forms.CharField(
-        label="Nombres",
+        label='Nombres',
         max_length=100,
         strip=False,
         validators=[validador_nombre_espanol],
         widget=forms.TextInput(attrs={'placeholder': 'Ej: Marcela Andrea'})
     )
     apellidos = forms.CharField(
-        label="Apellidos",
+        label='Apellidos',
         max_length=100,
         strip=False,
         validators=[validador_nombre_espanol],
         widget=forms.TextInput(attrs={'placeholder': 'Ej: Soto Valdés'})
     )
     email = forms.EmailField(
-        label="Correo electrónico",
+        label='Correo electrónico',
         max_length=150,
         widget=forms.EmailInput(attrs={'placeholder': 'marcela@ejemplo.cl'})
     )
     rut = forms.CharField(
-        label="RUT",
+        label='RUT',
         max_length=20,
         required=False,
         validators=[validador_rut],
         widget=forms.TextInput(attrs={'placeholder': '18.234.567-8'})
     )
     telefono = forms.CharField(
-        label="Teléfono de contacto",
+        label='Teléfono de contacto',
         max_length=20,
         required=False,
         strip=False,
@@ -367,14 +314,14 @@ class FormularioRegistroDonante(forms.Form):
         widget=forms.TextInput(attrs={'placeholder': '+56 9 8765 4321'})
     )
     password = forms.CharField(
-        label="Contraseña",
+        label='Contraseña',
         min_length=8,
         strip=False,
         validators=[validador_password_ascii],
         widget=forms.PasswordInput(attrs={'placeholder': 'Mínimo 8 caracteres ASCII seguros'})
     )
     password_confirm = forms.CharField(
-        label="Confirmar contraseña",
+        label='Confirmar contraseña',
         min_length=8,
         strip=False,
         validators=[validador_password_ascii],
@@ -395,10 +342,10 @@ class FormularioRegistroDonante(forms.Form):
         return username
 
     def clean_nombres(self):
-        return validar_nombre_espanol_estricto(self.cleaned_data.get('nombres'), etiqueta="El campo Nombres")
+        return validar_nombre_espanol_estricto(self.cleaned_data.get('nombres'), etiqueta='El campo Nombres')
 
     def clean_apellidos(self):
-        return validar_nombre_espanol_estricto(self.cleaned_data.get('apellidos'), etiqueta="El campo Apellidos")
+        return validar_nombre_espanol_estricto(self.cleaned_data.get('apellidos'), etiqueta='El campo Apellidos')
 
     def clean_email(self):
         email = self.cleaned_data['email'].strip().lower()
@@ -435,41 +382,36 @@ class FormularioRegistroDonante(forms.Form):
             self.add_error('password_confirm', 'Las contraseñas no coinciden.')
         return cleaned
 
-
 class FormularioUsuarioPrivilegiado(forms.Form):
-    """
-    Formulario exclusivo para el rol ADMINISTRADOR que permite crear o editar
-    usuarios y asignar perfiles privilegiados (COORDINADOR, TRANSPORTISTA, ADMINISTRADOR, DONANTE)
-    con validaciones estrictas de nombre, apellido, teléfono y contraseña.
-    """
+    """Valida los datos de usuario y el rol asignado"""
     username = forms.CharField(
-        label="Nombre de usuario",
+        label='Nombre de usuario',
         max_length=150,
         strip=False,
         validators=[validador_username_ascii],
         widget=forms.TextInput(attrs={'class': 'input', 'placeholder': 'Ej: transportista_sur'})
     )
     nombres = forms.CharField(
-        label="Nombres",
+        label='Nombres',
         max_length=100,
         strip=False,
         validators=[validador_nombre_espanol],
         widget=forms.TextInput(attrs={'class': 'input', 'placeholder': 'Nombres (solo letras del español)'})
     )
     apellidos = forms.CharField(
-        label="Apellidos",
+        label='Apellidos',
         max_length=100,
         strip=False,
         validators=[validador_nombre_espanol],
         widget=forms.TextInput(attrs={'class': 'input', 'placeholder': 'Apellidos (solo letras del español)'})
     )
     email = forms.EmailField(
-        label="Correo electrónico",
+        label='Correo electrónico',
         max_length=150,
         widget=forms.EmailInput(attrs={'class': 'input', 'placeholder': 'usuario@handred.cl'})
     )
     telefono = forms.CharField(
-        label="Teléfono de contacto",
+        label='Teléfono de contacto',
         max_length=20,
         required=False,
         strip=False,
@@ -477,18 +419,18 @@ class FormularioUsuarioPrivilegiado(forms.Form):
         widget=forms.TextInput(attrs={'class': 'input', 'placeholder': '+569 1204 2510 o 950541083'})
     )
     rol = forms.ChoiceField(
-        label="Rol del Sistema a Asignar",
+        label='Rol del Sistema a Asignar',
         choices=Perfil.ROL_PERFIL_CHOICES,
         widget=forms.Select(attrs={'class': 'input'})
     )
     organizacion = forms.CharField(
-        label="Organización / Flota / Entidad",
+        label='Organización / Flota / Entidad',
         max_length=150,
         required=False,
         widget=forms.TextInput(attrs={'class': 'input', 'placeholder': 'Ej: Logística Austral / Centro Municipal'})
     )
     password = forms.CharField(
-        label="Contraseña Inicial",
+        label='Contraseña Inicial',
         min_length=8,
         strip=False,
         validators=[validador_password_ascii],
@@ -507,10 +449,10 @@ class FormularioUsuarioPrivilegiado(forms.Form):
         return username
 
     def clean_nombres(self):
-        return validar_nombre_espanol_estricto(self.cleaned_data.get('nombres'), etiqueta="El campo Nombres")
+        return validar_nombre_espanol_estricto(self.cleaned_data.get('nombres'), etiqueta='El campo Nombres')
 
     def clean_apellidos(self):
-        return validar_nombre_espanol_estricto(self.cleaned_data.get('apellidos'), etiqueta="El campo Apellidos")
+        return validar_nombre_espanol_estricto(self.cleaned_data.get('apellidos'), etiqueta='El campo Apellidos')
 
     def clean_email(self):
         return self.cleaned_data['email'].strip().lower()
@@ -528,93 +470,8 @@ class FormularioUsuarioPrivilegiado(forms.Form):
             email=self.data.get('email', ''),
         )
 
-
-class FormularioEdicionUsuario(forms.Form):
-    """
-    Formulario para la edición de usuarios existentes con las mismas
-    validaciones estrictas de Nombre, Apellido, Teléfono y Contraseña opcional.
-    """
-    nombres = forms.CharField(
-        label="Nombres",
-        max_length=100,
-        strip=False,
-        validators=[validador_nombre_espanol],
-        widget=forms.TextInput(attrs={'class': 'input', 'placeholder': 'Nombres'})
-    )
-    apellidos = forms.CharField(
-        label="Apellidos",
-        max_length=100,
-        strip=False,
-        validators=[validador_nombre_espanol],
-        widget=forms.TextInput(attrs={'class': 'input', 'placeholder': 'Apellidos'})
-    )
-    email = forms.EmailField(
-        label="Correo electrónico",
-        max_length=150,
-        widget=forms.EmailInput(attrs={'class': 'input', 'placeholder': 'correo@handred.cl'})
-    )
-    telefono = forms.CharField(
-        label="Teléfono de contacto",
-        max_length=20,
-        required=False,
-        strip=False,
-        validators=[validador_telefono],
-        widget=forms.TextInput(attrs={'class': 'input', 'placeholder': '+569 1204 2510'})
-    )
-    rol = forms.ChoiceField(
-        label="Rol del Sistema",
-        choices=Perfil.ROL_PERFIL_CHOICES,
-        required=False,
-        widget=forms.Select(attrs={'class': 'input'})
-    )
-    password = forms.CharField(
-        label="Nueva Contraseña (opcional)",
-        required=False,
-        strip=False,
-        widget=forms.PasswordInput(attrs={'class': 'input', 'placeholder': 'Dejar en blanco para mantener actual'})
-    )
-
-    def __init__(self, *args, user_instance=None, **kwargs):
-        self.user_instance = user_instance
-        super().__init__(*args, **kwargs)
-
-    def clean_nombres(self):
-        return validar_nombre_espanol_estricto(self.cleaned_data.get('nombres'), etiqueta="El campo Nombres")
-
-    def clean_apellidos(self):
-        return validar_nombre_espanol_estricto(self.cleaned_data.get('apellidos'), etiqueta="El campo Apellidos")
-
-    def clean_email(self):
-        email = self.cleaned_data['email'].strip().lower()
-        qs = User.objects.filter(email__iexact=email)
-        if self.user_instance and self.user_instance.pk:
-            qs = qs.exclude(pk=self.user_instance.pk)
-        if qs.exists():
-            raise forms.ValidationError('Este correo electrónico ya está registrado por otro usuario.')
-        return email
-
-    def clean_telefono(self):
-        return validar_y_normalizar_telefono_chileno(self.cleaned_data.get('telefono'), obligatorio=False)
-
-    def clean_password(self):
-        password = self.cleaned_data.get('password', '')
-        if not password:
-            return ''
-        return validar_password_ascii_y_complejidad(
-            password,
-            username=self.user_instance.username if self.user_instance else '',
-            nombres=self.data.get('nombres', ''),
-            apellidos=self.data.get('apellidos', ''),
-            email=self.data.get('email', ''),
-            user_instance=self.user_instance,
-        )
-
-
 class FormUbicacion(forms.ModelForm):
-    """
-    Formulario basado en el modelo Ubicacion utilizando ModelForm.
-    Incluye validación cruzada Región-Comuna y verificación de duplicados.
-    """
+    """Valida la región, la comuna y las ubicaciones duplicadas"""
     region = forms.ChoiceField(
         choices=REGIONES_CHILE,
         label='Región',
@@ -703,12 +560,8 @@ class FormUbicacion(forms.ModelForm):
 
         return cleaned_data
 
-
-UbicacionForm = FormUbicacion
-
-
 class FormCatastrofe(forms.ModelForm):
-    """ModelForm para la creación y edición de eventos catastróficos."""
+    """ModelForm para la creación y edición de eventos catastróficos"""
     class Meta:
         model = Catastrofe
         fields = [
@@ -763,9 +616,8 @@ class FormCatastrofe(forms.ModelForm):
             raise forms.ValidationError('La descripción debe detallar la emergencia con al menos 15 caracteres.')
         return descripcion
 
-
 class FormDonacion(forms.ModelForm):
-    """ModelForm para validar y registrar donaciones ciudadanas."""
+    """ModelForm para validar y registrar donaciones ciudadanas"""
     class Meta:
         model = Donacion
         fields = ['nombre_donante', 'correo_donante', 'tipo', 'monto_estimado', 'detalle_o_monto']
@@ -789,18 +641,3 @@ class FormDonacion(forms.ModelForm):
         if monto < 0:
             raise forms.ValidationError('El monto estimado no puede ser negativo.')
         return monto
-
-
-class FormCentroAcopio(forms.ModelForm):
-    """ModelForm para la gestión de Centros de Acopio vinculados a Ubicaciones."""
-    class Meta:
-        model = CentroAcopio
-        fields = ['nombre', 'ubicacion', 'coordinador', 'direccion', 'capacidad_maxima_m3', 'estado']
-        widgets = {
-            'nombre': forms.TextInput(attrs={'class': 'input'}),
-            'ubicacion': forms.Select(attrs={'class': 'input'}),
-            'coordinador': forms.Select(attrs={'class': 'input'}),
-            'direccion': forms.TextInput(attrs={'class': 'input'}),
-            'capacidad_maxima_m3': forms.NumberInput(attrs={'class': 'input', 'step': '0.01', 'min': '1'}),
-            'estado': forms.Select(attrs={'class': 'input'}),
-        }

@@ -1,10 +1,4 @@
-"""
-Configuración avanzada de Django Admin para la plataforma HandRed
-(Criterios 4, 5 y 6 de la Rúbrica de Evaluación).
-Incluye personalización de list_display, list_filter, search_fields,
-ordering, list_per_page = 15, date_hierarchy, readonly_fields, inlines,
-acciones por lote (batch actions) e integración con User y Group de Django Auth.
-"""
+"""Administración de usuarios, seguridad y ayuda humanitaria"""
 
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
@@ -21,30 +15,22 @@ from .models import (
     Donacion,
 )
 
-# Personalización institucional del encabezado del Panel Administrativo
-admin.site.site_header = "HandRed · Administración Humanitaria y Seguridad (ODS 11 y 13)"
-admin.site.site_title = "Panel Admin HandRed"
-admin.site.index_title = "Gestión Operativa de Emergencias, Centros de Acopio, Usuarios y Desbloqueo de Seguridad"
-
-
-# ==============================================================================
-# INTEGRACIÓN CON USUARIOS, PERFILES Y AUDITORÍA ANTIFUERZA BRUTA
-# ==============================================================================
+admin.site.site_header = 'HandRed · Administración Humanitaria y Seguridad (ODS 11 y 13)'
+admin.site.site_title = 'Panel Admin HandRed'
+admin.site.index_title = 'Gestión Operativa de Emergencias, Centros de Acopio, Usuarios y Desbloqueo de Seguridad'
 
 class PerfilInline(admin.StackedInline):
-    """Permite gestionar el Perfil y Rol directamente dentro del formulario User de Django."""
+    """Edita el perfil desde el administrador de usuarios"""
     model = Perfil
     can_delete = False
-    verbose_name_plural = "Perfil Operativo, Rol HandRed y Estado de Seguridad (1 a 1)"
+    verbose_name_plural = 'Perfil Operativo, Rol HandRed y Estado de Seguridad (1 a 1)'
     fk_name = 'user'
-
 
 admin.site.unregister(User)
 
-
 @admin.register(User)
 class CustomUserAdmin(BaseUserAdmin):
-    """Extiende el UserAdmin nativo mostrando el rol de Perfil, estado de bloqueo y acción de desbloqueo."""
+    """Administra usuarios, roles y bloqueos de acceso"""
     inlines = (PerfilInline,)
     list_display = (
         'username',
@@ -62,13 +48,13 @@ class CustomUserAdmin(BaseUserAdmin):
     list_per_page = 15
     actions = ['desbloquear_restablecer_usuarios']
 
-    @admin.display(description="Rol HandRed")
+    @admin.display(description='Rol HandRed')
     def obtener_rol(self, obj):
         if hasattr(obj, 'perfil') and obj.perfil:
             return obj.perfil.get_rol_display()
-        return "Administrador / Superadmin" if obj.is_superuser else "Donante / Sin perfil"
+        return 'Administrador / Superadmin' if obj.is_superuser else 'Donante / Sin perfil'
 
-    @admin.display(description="N° Fallos Login")
+    @admin.display(description='N° Fallos Login')
     def obtener_fallos(self, obj):
         if hasattr(obj, 'login_audit') and obj.login_audit:
             return obj.login_audit.intentos_fallidos
@@ -76,20 +62,20 @@ class CustomUserAdmin(BaseUserAdmin):
             return obj.perfil.intentos_fallidos
         return 0
 
-    @admin.display(description="Estado de Seguridad")
+    @admin.display(description='Estado de Seguridad')
     def obtener_estado_seguridad(self, obj):
         if hasattr(obj, 'login_audit') and obj.login_audit:
             return obj.login_audit.estado_actual_detallado()
         if hasattr(obj, 'perfil') and obj.perfil:
             return obj.perfil.obtener_estado_seguridad()
-        return "Activo" if obj.is_active else "Inactivo / Bloqueado"
+        return 'Activo' if obj.is_active else 'Inactivo / Bloqueado'
 
-    @admin.action(description="Desbloquear / Restablecer Usuario(s) seleccionado(s)")
+    @admin.action(description='Desbloquear / Restablecer Usuario(s) seleccionado(s)')
     def desbloquear_restablecer_usuarios(self, request, queryset):
         if not (request.user.is_superuser or (hasattr(request.user, 'perfil') and request.user.perfil.rol == 'ADMINISTRADOR')):
             self.message_user(
                 request,
-                "Permiso denegado: solo el Superadmin/Administrador puede desbloquear usuarios.",
+                'Permiso denegado: solo el Superadmin/Administrador puede desbloquear usuarios.',
                 messages.ERROR
             )
             return
@@ -112,10 +98,9 @@ class CustomUserAdmin(BaseUserAdmin):
 
         self.message_user(
             request,
-            f"Se desbloquearon y restablecieron {total} cuenta(s) exitosamente (fallos = 0, is_active = True).",
+            f'Se desbloquearon y restablecieron {total} cuenta(s) exitosamente (fallos = 0, is_active = True).',
             messages.SUCCESS
         )
-
 
 @admin.register(Perfil)
 class PerfilAdmin(admin.ModelAdmin):
@@ -138,11 +123,11 @@ class PerfilAdmin(admin.ModelAdmin):
     list_per_page = 15
     actions = ['desbloquear_perfiles']
 
-    @admin.display(description="Estado Actual")
+    @admin.display(description='Estado Actual')
     def estado_seguridad_col(self, obj):
         return obj.obtener_estado_seguridad()
 
-    @admin.action(description="Desbloquear / Restablecer Usuario (reiniciar fallos y activar cuenta)")
+    @admin.action(description='Desbloquear / Restablecer Usuario (reiniciar fallos y activar cuenta)')
     def desbloquear_perfiles(self, request, queryset):
         total = 0
         for perfil in queryset.select_related('user'):
@@ -163,17 +148,13 @@ class PerfilAdmin(admin.ModelAdmin):
             total += 1
         self.message_user(
             request,
-            f"{total} perfil(es) de usuario desbloqueado(s) y restablecido(s) correctamente.",
+            f'{total} perfil(es) de usuario desbloqueado(s) y restablecido(s) correctamente.',
             messages.SUCCESS
         )
 
-
 @admin.register(LoginSecurityAudit)
 class LoginSecurityAuditAdmin(admin.ModelAdmin):
-    """
-    Panel de Desbaneo y Auditoría Antifuerza Bruta en Django Admin
-    accesible exclusivamente por Superadmin / Administrador.
-    """
+    """Administra la auditoría y los bloqueos de acceso"""
     list_display = (
         'username',
         'obtener_correo',
@@ -210,28 +191,28 @@ class LoginSecurityAuditAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return self._es_superadmin(request)
 
-    @admin.display(description="Correo Electrónico")
+    @admin.display(description='Correo Electrónico')
     def obtener_correo(self, obj):
-        return obj.user.email if obj.user and obj.user.email else "—"
+        return obj.user.email if obj.user and obj.user.email else '—'
 
-    @admin.display(description="Rol")
+    @admin.display(description='Rol')
     def obtener_rol(self, obj):
         if obj.user and hasattr(obj.user, 'perfil') and obj.user.perfil:
             return obj.user.perfil.get_rol_display()
         if obj.user and obj.user.is_superuser:
-            return "Administrador / Superadmin"
-        return "Donante / Voluntario"
+            return 'Administrador / Superadmin'
+        return 'Donante / Voluntario'
 
-    @admin.display(description="Estado Actual")
+    @admin.display(description='Estado Actual')
     def obtener_estado_actual(self, obj):
         return obj.estado_actual_detallado()
 
-    @admin.action(description="Desbloquear / Restablecer Usuario")
+    @admin.action(description='Desbloquear / Restablecer Usuario')
     def accion_desbloquear_restablecer_usuario(self, request, queryset):
         if not self._es_superadmin(request):
             self.message_user(
                 request,
-                "Acceso denegado: solo el Superadmin puede desbloquear usuarios.",
+                'Acceso denegado: solo el Superadmin puede desbloquear usuarios.',
                 messages.ERROR
             )
             return
@@ -243,23 +224,17 @@ class LoginSecurityAuditAdmin(admin.ModelAdmin):
 
         self.message_user(
             request,
-            f"Se desbloquearon y restablecieron {total} usuario(s) exitosamente "
-            f"(contador reiniciado a 0, penalización temporal limpia y cuenta reactivada).",
+            f'Se desbloquearon y restablecieron {total} usuario(s) exitosamente '
+            f'(contador reiniciado a 0, penalización temporal limpia y cuenta reactivada).',
             messages.SUCCESS
         )
 
-
-# ==============================================================================
-# ADMINISTRACIÓN DE CATÁSTROFES Y DONACIONES
-# ==============================================================================
-
 class DonacionInline(admin.TabularInline):
-    """Muestra las donaciones recibidas dentro del detalle de una Catástrofe."""
+    """Muestra las donaciones recibidas dentro del detalle de una Catástrofe"""
     model = Donacion
     extra = 0
     fields = ('nombre_donante', 'correo_donante', 'tipo', 'monto_estimado', 'detalle_o_monto', 'estado', 'fecha_registro')
     readonly_fields = ('fecha_registro',)
-
 
 @admin.register(Catastrofe)
 class CatastrofeAdmin(admin.ModelAdmin):
@@ -273,28 +248,27 @@ class CatastrofeAdmin(admin.ModelAdmin):
     inlines = [DonacionInline]
     actions = ['activar_alertas', 'cerrar_alertas']
 
-    @admin.display(description="N° Donaciones")
+    @admin.display(description='N° Donaciones')
     def total_donaciones(self, obj):
         return obj.donaciones.count()
 
-    @admin.action(description="Activar alertas de catástrofes seleccionadas")
+    @admin.action(description='Activar alertas de catástrofes seleccionadas')
     def activar_alertas(self, request, queryset):
         actualizadas = queryset.update(activa=True)
         self.message_user(
             request,
-            f"Se activaron {actualizadas} alerta(s) de emergencia exitosamente.",
+            f'Se activaron {actualizadas} alerta(s) de emergencia exitosamente.',
             messages.SUCCESS
         )
 
-    @admin.action(description="Cerrar/Finalizar alertas de catástrofes seleccionadas")
+    @admin.action(description='Cerrar/Finalizar alertas de catástrofes seleccionadas')
     def cerrar_alertas(self, request, queryset):
         actualizadas = queryset.update(activa=False)
         self.message_user(
             request,
-            f"Se cerraron {actualizadas} campaña(s) de emergencia.",
+            f'Se cerraron {actualizadas} campaña(s) de emergencia.',
             messages.WARNING
         )
-
 
 @admin.register(Donacion)
 class DonacionAdmin(admin.ModelAdmin):
@@ -318,31 +292,25 @@ class DonacionAdmin(admin.ModelAdmin):
     list_per_page = 15
     actions = ['marcar_verificadas', 'marcar_en_transito', 'marcar_entregadas']
 
-    @admin.action(description="Marcar donaciones seleccionadas como VERIFICADAS")
+    @admin.action(description='Marcar donaciones seleccionadas como VERIFICADAS')
     def marcar_verificadas(self, request, queryset):
         total = queryset.update(estado='VERIFICADA')
-        self.message_user(request, f"{total} donación(es) marcada(s) como Verificadas.", messages.SUCCESS)
+        self.message_user(request, f'{total} donación(es) marcada(s) como Verificadas.', messages.SUCCESS)
 
-    @admin.action(description="Marcar donaciones seleccionadas EN RUTA DE DESPACHO")
+    @admin.action(description='Marcar donaciones seleccionadas EN RUTA DE DESPACHO')
     def marcar_en_transito(self, request, queryset):
         total = queryset.update(estado='EN_TRANSITO')
-        self.message_user(request, f"{total} donación(es) actualizada(s) a En Ruta de Despacho.", messages.INFO)
+        self.message_user(request, f'{total} donación(es) actualizada(s) a En Ruta de Despacho.', messages.INFO)
 
-    @admin.action(description="Marcar donaciones seleccionadas como ENTREGADAS")
+    @admin.action(description='Marcar donaciones seleccionadas como ENTREGADAS')
     def marcar_entregadas(self, request, queryset):
         total = queryset.update(estado='ENTREGADA')
-        self.message_user(request, f"{total} donación(es) marcada(s) como Entregadas a damnificados.", messages.SUCCESS)
-
-
-# ==============================================================================
-# ADMINISTRACIÓN DE UBICACIONES Y CENTROS DE ACOPIO
-# ==============================================================================
+        self.message_user(request, f'{total} donación(es) marcada(s) como Entregadas a damnificados.', messages.SUCCESS)
 
 class CentroAcopioInline(admin.TabularInline):
     model = CentroAcopio
     extra = 0
     fields = ('nombre', 'direccion', 'capacidad_maxima_m3', 'estado', 'coordinador')
-
 
 @admin.register(Ubicacion)
 class UbicacionAdmin(admin.ModelAdmin):
@@ -354,14 +322,13 @@ class UbicacionAdmin(admin.ModelAdmin):
     list_per_page = 15
     inlines = [CentroAcopioInline]
 
-    @admin.display(description="Centros de Acopio")
+    @admin.display(description='Centros de Acopio')
     def cantidad_centros(self, obj):
         return obj.centros_acopio.count()
 
-    @admin.display(description="Alertas Asociadas")
+    @admin.display(description='Alertas Asociadas')
     def cantidad_emergencias(self, obj):
         return obj.catastrofes.count()
-
 
 @admin.register(CentroAcopio)
 class CentroAcopioAdmin(admin.ModelAdmin):
@@ -373,25 +340,20 @@ class CentroAcopioAdmin(admin.ModelAdmin):
     list_per_page = 15
     actions = ['marcar_operativos', 'marcar_capacidad_completa', 'marcar_cerrados']
 
-    @admin.action(description="Habilitar centros seleccionados como OPERATIVOS")
+    @admin.action(description='Habilitar centros seleccionados como OPERATIVOS')
     def marcar_operativos(self, request, queryset):
         total = queryset.update(estado='OPERATIVO')
-        self.message_user(request, f"{total} centro(s) de acopio habilitado(s) como Operativos.", messages.SUCCESS)
+        self.message_user(request, f'{total} centro(s) de acopio habilitado(s) como Operativos.', messages.SUCCESS)
 
-    @admin.action(description="Marcar centros seleccionados con CAPACIDAD COMPLETA")
+    @admin.action(description='Marcar centros seleccionados con CAPACIDAD COMPLETA')
     def marcar_capacidad_completa(self, request, queryset):
         total = queryset.update(estado='CAPACIDAD_COMPLETA')
-        self.message_user(request, f"{total} centro(s) actualizado(s) a Capacidad Completa.", messages.WARNING)
+        self.message_user(request, f'{total} centro(s) actualizado(s) a Capacidad Completa.', messages.WARNING)
 
-    @admin.action(description="Marcar centros seleccionados como CERRADOS")
+    @admin.action(description='Marcar centros seleccionados como CERRADOS')
     def marcar_cerrados(self, request, queryset):
         total = queryset.update(estado='CERRADO')
-        self.message_user(request, f"{total} centro(s) marcado(s) como Cerrados.", messages.ERROR)
-
-
-# ==============================================================================
-# ADMINISTRACIÓN DE ROLES Y USUARIOS DE DOMINIO
-# ==============================================================================
+        self.message_user(request, f'{total} centro(s) marcado(s) como Cerrados.', messages.ERROR)
 
 @admin.register(Rol)
 class RolAdmin(admin.ModelAdmin):
@@ -401,10 +363,9 @@ class RolAdmin(admin.ModelAdmin):
     ordering = ('nombre',)
     list_per_page = 15
 
-    @admin.display(description="Usuarios Asignados")
+    @admin.display(description='Usuarios Asignados')
     def total_usuarios(self, obj):
         return obj.usuarios.count()
-
 
 @admin.register(Usuario)
 class UsuarioAdmin(admin.ModelAdmin):

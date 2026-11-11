@@ -1,10 +1,4 @@
-"""
-Comando de gestión (`python manage.py cargar_datos_demo`) para poblar la base
-de datos MySQL `handred` con:
-- Grupos y permisos nativos de Django Auth (`Administrador`, `Gestor de Centro`, `Donante`).
-- Usuarios de prueba para cada rol (`admin_handred`, `coord_valpo`, `donante_ana`).
-- Ubicaciones territoriales, Centros de Acopio, Catástrofes (ODS 11 y 13) y Donaciones.
-"""
+"""Carga usuarios y datos de demostración"""
 
 from datetime import date
 from decimal import Decimal
@@ -21,14 +15,12 @@ from Aplicacion.models import (
     Donacion,
 )
 
-
 class Command(BaseCommand):
-    help = "Puebla la base de datos MySQL con usuarios, roles, grupos, ubicaciones, centros y catástrofes de demostración."
+    help = 'Puebla la base de datos MySQL con usuarios, roles, grupos, ubicaciones, centros y catástrofes de demostración.'
 
     def handle(self, *args, **options):
-        self.stdout.write(self.style.MIGRATE_HEADING("=== Inicializando datos demostrativos HandRed (ODS 11 y 13) ==="))
+        self.stdout.write(self.style.MIGRATE_HEADING('=== Inicializando datos demostrativos HandRed (ODS 11 y 13) ==='))
 
-        # 1. Crear Roles de dominio
         roles_data = [
             ('ADMINISTRADOR', 'Control total del sistema, usuarios y configuración.'),
             ('COORDINADOR', 'Gestión de centros de acopio, ubicaciones y campañas de emergencia.'),
@@ -43,7 +35,6 @@ class Command(BaseCommand):
             )
             roles_map[codigo] = rol_obj
 
-        # 2. Configurar Grupos y Permisos nativos de Django Auth
         grp_admin, _ = Group.objects.get_or_create(name='Administrador')
         grp_gestor, _ = Group.objects.get_or_create(name='Gestor de Centro')
         grp_transp, _ = Group.objects.get_or_create(name='Transportista')
@@ -72,10 +63,8 @@ class Command(BaseCommand):
         ) | Permission.objects.filter(content_type=ct_donacion, codename='add_donacion')
         grp_donante.permissions.set(permisos_donante)
 
-        # 3. Crear Usuarios de demostración (Django Auth + Dominio)
         clave_demo = 'HandRed2026!'
 
-        # 3.1 Superusuario / Administrador: admin_handred
         u_admin, _ = User.objects.update_or_create(
             username='admin_handred',
             defaults={
@@ -101,7 +90,6 @@ class Command(BaseCommand):
             }
         )
 
-        # 3.2 Coordinador / Gestor de Centro: coord_valpo
         u_coord, _ = User.objects.update_or_create(
             username='coord_valpo',
             defaults={
@@ -141,7 +129,6 @@ class Command(BaseCommand):
         usuario_dom_coord.set_password(clave_demo)
         usuario_dom_coord.save()
 
-        # 3.3 Donante / Voluntario: donante_ana
         u_donante, _ = User.objects.update_or_create(
             username='donante_ana',
             defaults={
@@ -181,7 +168,6 @@ class Command(BaseCommand):
         usuario_dom_donante.set_password(clave_demo)
         usuario_dom_donante.save()
 
-        # 3.4 Transportista / Despacho Logístico: transportista_leo
         u_transp, _ = User.objects.update_or_create(
             username='transportista_leo',
             defaults={
@@ -221,7 +207,6 @@ class Command(BaseCommand):
         usuario_dom_transp.set_password(clave_demo)
         usuario_dom_transp.save()
 
-        # 4. Crear Ubicaciones Territoriales (algunas con Centros de Acopio para probar PROTECT y otras libres para eliminar)
         ubicaciones_demo = [
             ('Valparaíso', 'Viña del Mar'),
             ('Valparaíso', 'Valparaíso'),
@@ -239,7 +224,6 @@ class Command(BaseCommand):
             ub, _ = Ubicacion.objects.get_or_create(region=region, comuna=comuna)
             ubic_map[(region, comuna)] = ub
 
-        # 5. Crear Centros de Acopio vinculados (garantiza demostración de ProtectedError en Viña del Mar, Valparaíso y Concepción)
         centros_demo = [
             (
                 ubic_map[('Valparaíso', 'Viña del Mar')],
@@ -275,7 +259,6 @@ class Command(BaseCommand):
                 }
             )
 
-        # 6. Crear Catástrofes y Alertas (ODS 11 y ODS 13)
         catastrofes_demo = [
             {
                 'titulo': 'Incendio Forestal Interfase Viña del Mar y Quilpué',
@@ -328,7 +311,6 @@ class Command(BaseCommand):
             )
             catastrofes_creadas.append(cat)
 
-        # 7. Crear Donaciones de ejemplo
         if catastrofes_creadas:
             Donacion.objects.get_or_create(
                 catastrofe=catastrofes_creadas[0],
@@ -365,9 +347,9 @@ class Command(BaseCommand):
                 }
             )
 
-        self.stdout.write(self.style.SUCCESS("¡Datos demostrativos cargados exitosamente!"))
-        self.stdout.write(self.style.SUCCESS("Credenciales listas para la defensa:"))
-        self.stdout.write("  1. Administrador (Superuser):   admin_handred     / HandRed2026!")
-        self.stdout.write("  2. Coordinador (Gestor CRUD):   coord_valpo       / HandRed2026!")
-        self.stdout.write("  3. Transportista (Logística):   transportista_leo / HandRed2026!")
-        self.stdout.write("  4. Donante (Solo aportes):      donante_ana       / HandRed2026!")
+        self.stdout.write(self.style.SUCCESS('¡Datos demostrativos cargados exitosamente!'))
+        self.stdout.write(self.style.SUCCESS('Credenciales listas para la defensa:'))
+        self.stdout.write('  1. Administrador (Superuser):   admin_handred     / HandRed2026!')
+        self.stdout.write('  2. Coordinador (Gestor CRUD):   coord_valpo       / HandRed2026!')
+        self.stdout.write('  3. Transportista (Logística):   transportista_leo / HandRed2026!')
+        self.stdout.write('  4. Donante (Solo aportes):      donante_ana       / HandRed2026!')
