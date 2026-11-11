@@ -1,0 +1,896 @@
+<!-- ============================================================================
+     1. Componente GDPR / ePrivacy: Modal de Consentimiento de Cookies
+     2. Widget Flotante Colapsable: Diagnóstico Técnico de Sesión y Cookies (F12)
+     Archivo: templates/includes/_cookie_modal.html
+     ============================================================================ -->
+<style>
+    .hr-cookie-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(15, 23, 42, 0.72);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                    visibility 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+        font-family: 'Plus Jakarta Sans', 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .hr-cookie-backdrop.is-visible {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    .hr-cookie-backdrop.is-closing {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    .hr-cookie-modal {
+        width: 100%;
+        max-width: 560px;
+        max-height: calc(100vh - 2.5rem);
+        overflow-y: auto;
+        background: #ffffff;
+        color: #0f172a;
+        border-radius: 1.5rem;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.5);
+        position: relative;
+        transform: scale(0.92) translateY(18px);
+        transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .hr-cookie-backdrop.is-visible .hr-cookie-modal {
+        transform: scale(1) translateY(0);
+    }
+
+    .hr-cookie-backdrop.is-closing .hr-cookie-modal {
+        transform: scale(0.94) translateY(14px);
+    }
+
+    .hr-cookie-modal::before {
+        content: '';
+        position: sticky;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: block;
+        height: 5px;
+        background: linear-gradient(90deg, #1e3a8a 0%, #f97316 100%);
+        z-index: 2;
+    }
+
+    .hr-cookie-body {
+        padding: 1.85rem 2rem 1.35rem 2rem;
+    }
+
+    .hr-cookie-header {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.1rem;
+    }
+
+    .hr-cookie-icon-box {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        border: 1px solid #bfdbfe;
+        color: #1e3a8a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: 0 4px 10px rgba(30, 58, 138, 0.08);
+    }
+
+    .hr-cookie-icon-box svg {
+        width: 26px;
+        height: 26px;
+        stroke: #1e3a8a;
+    }
+
+    .hr-cookie-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.72rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #1e3a8a;
+        background: #eff6ff;
+        border: 1px solid #dbeafe;
+        padding: 0.22rem 0.65rem;
+        border-radius: 9999px;
+        margin-bottom: 0.3rem;
+    }
+
+    .hr-cookie-title {
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.25;
+        margin: 0;
+        letter-spacing: -0.02em;
+    }
+
+    .hr-cookie-text {
+        font-size: 0.92rem;
+        color: #475569;
+        line-height: 1.6;
+        margin: 0 0 1rem 0;
+    }
+
+    .hr-cookie-config-toggle {
+        background: none;
+        border: none;
+        padding: 0;
+        color: #2563eb;
+        font-family: inherit;
+        font-size: 0.86rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        margin-bottom: 0.5rem;
+        transition: color 0.15s ease;
+    }
+
+    .hr-cookie-config-toggle:hover {
+        color: #1e3a8a;
+    }
+
+    .hr-cookie-config-toggle svg {
+        width: 15px;
+        height: 15px;
+        transition: transform 0.25s ease;
+    }
+
+    .hr-cookie-config-toggle[aria-expanded="true"] svg {
+        transform: rotate(180deg);
+    }
+
+    .hr-cookie-settings-panel {
+        display: none;
+        margin-top: 0.85rem;
+        border-top: 1px solid #e2e8f0;
+        padding-top: 1rem;
+        animation: hrSlideDown 0.25s ease forwards;
+    }
+
+    .hr-cookie-settings-panel.is-open {
+        display: block;
+    }
+
+    @keyframes hrSlideDown {
+        from { opacity: 0; transform: translateY(-6px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hr-cookie-category {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.9rem;
+        padding: 0.9rem 1.05rem;
+        margin-bottom: 0.7rem;
+    }
+
+    .hr-cookie-category:last-of-type { margin-bottom: 0; }
+
+    .hr-cookie-category-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.35rem;
+    }
+
+    .hr-cookie-category-name {
+        font-size: 0.88rem;
+        font-weight: 800;
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .hr-cookie-tag-mandatory {
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 0.18rem 0.55rem;
+        border-radius: 9999px;
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+    }
+
+    .hr-cookie-tag-optional {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 0.18rem 0.55rem;
+        border-radius: 9999px;
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #cbd5e1;
+    }
+
+    .hr-cookie-category-desc {
+        font-size: 0.8rem;
+        color: #64748b;
+        line-height: 1.45;
+        margin: 0;
+    }
+
+    .hr-cookie-category-desc code {
+        font-size: 0.75rem;
+        background: #e2e8f0;
+        color: #1e293b;
+        padding: 0.1rem 0.35rem;
+        border-radius: 4px;
+    }
+
+    .hr-switch {
+        position: relative;
+        display: inline-block;
+        width: 42px;
+        height: 24px;
+        flex-shrink: 0;
+    }
+
+    .hr-switch input { opacity: 0; width: 0; height: 0; }
+
+    .hr-slider {
+        position: absolute;
+        cursor: pointer;
+        inset: 0;
+        background-color: #cbd5e1;
+        transition: 0.2s;
+        border-radius: 9999px;
+    }
+
+    .hr-slider::before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: #ffffff;
+        transition: 0.2s;
+        border-radius: 50%;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .hr-switch input:checked + .hr-slider { background-color: #1e3a8a; }
+    .hr-switch input:checked + .hr-slider::before { transform: translateX(18px); }
+    .hr-switch input:disabled + .hr-slider { background-color: #10b981; opacity: 0.85; cursor: not-allowed; }
+
+    .hr-cookie-footer {
+        padding: 1.15rem 2rem 1.5rem 2rem;
+        background: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .hr-cookie-actions-right {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin-left: auto;
+        flex-wrap: wrap;
+    }
+
+    .hr-cookie-btn {
+        appearance: none;
+        font-family: inherit;
+        font-size: 0.86rem;
+        font-weight: 700;
+        padding: 0.7rem 1.15rem;
+        border-radius: 0.75rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        border: 1px solid transparent;
+        white-space: nowrap;
+    }
+
+    .hr-cookie-btn-reject { background: #ffffff; color: #334155; border-color: #cbd5e1; }
+    .hr-cookie-btn-reject:hover { background: #f1f5f9; color: #0f172a; border-color: #94a3b8; }
+    .hr-cookie-btn-save { display: none; background: #1e3a8a; color: #ffffff; }
+    .hr-cookie-btn-save.is-visible { display: inline-flex; }
+    .hr-cookie-btn-save:hover { background: #1d4ed8; }
+    .hr-cookie-btn-accept { background: #f97316; color: #ffffff; box-shadow: 0 4px 14px rgba(249, 115, 22, 0.32); }
+    .hr-cookie-btn-accept:hover { background: #ea580c; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(249, 115, 22, 0.42); }
+
+    /* ==========================================================================
+       WIDGET FLOTANTE COLAPSABLE DE DIAGNÓSTICO DE SESIÓN Y COOKIES
+       ========================================================================== */
+    .hr-diag-fab-wrap {
+        position: fixed;
+        bottom: 1.25rem;
+        right: 1.25rem;
+        z-index: 9000;
+        font-family: 'Plus Jakarta Sans', 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .hr-diag-fab {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1px solid #334155;
+        border-radius: 9999px;
+        padding: 0.6rem 1.05rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.45);
+        transition: all 0.2s ease;
+    }
+
+    .hr-diag-fab:hover {
+        background: #1e293b;
+        border-color: #475569;
+        transform: translateY(-2px);
+    }
+
+    .hr-diag-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #10b981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+    }
+
+    .hr-diag-popover {
+        position: absolute;
+        bottom: calc(100% + 0.75rem);
+        right: 0;
+        width: 360px;
+        max-width: calc(100vw - 2.5rem);
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #e2e8f0;
+        border-radius: 1.25rem;
+        box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.28);
+        overflow: hidden;
+        display: none;
+        animation: hrSlideDown 0.2s ease forwards;
+    }
+
+    .hr-diag-popover.is-open {
+        display: block;
+    }
+
+    .hr-diag-head {
+        background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+        color: #ffffff;
+        padding: 1rem 1.15rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .hr-diag-head h4 {
+        margin: 0;
+        font-size: 0.9rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .hr-diag-close {
+        background: rgba(255, 255, 255, 0.15);
+        border: none;
+        color: #ffffff;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 0.85rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .hr-diag-body {
+        padding: 1rem 1.15rem;
+        display: grid;
+        gap: 0.75rem;
+        font-size: 0.82rem;
+    }
+
+    .hr-diag-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.85rem;
+        padding: 0.75rem 0.9rem;
+    }
+
+    .hr-diag-box-title {
+        font-size: 0.72rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #64748b;
+        margin-bottom: 0.45rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .hr-diag-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.5rem;
+        margin-bottom: 0.3rem;
+        color: #334155;
+    }
+
+    .hr-diag-row:last-child { margin-bottom: 0; }
+
+    .hr-diag-badge {
+        display: inline-block;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: #eff6ff;
+        color: #1e3a8a;
+        border: 1px solid #bfdbfe;
+    }
+
+    .hr-diag-badge--ok {
+        background: #dcfce7;
+        color: #166534;
+        border-color: #bbf7d0;
+    }
+
+    .hr-diag-foot {
+        padding: 0.75rem 1.15rem;
+        background: #f1f5f9;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .hr-diag-btn {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #1e293b;
+        padding: 0.4rem 0.75rem;
+        border-radius: 0.55rem;
+        font-size: 0.76rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .hr-diag-btn:hover {
+        background: #eff6ff;
+        border-color: #93c5fd;
+        color: #1e3a8a;
+    }
+</style>
+
+<!-- Script no esencial de ejemplo bloqueado por defecto (GDPR Prior Blocking) -->
+<script type="text/plain" data-cookie-category="analytics">
+    window.__handredAnalyticsActive = true;
+    console.info('[HandRed GDPR] Scripts y telemetría no esenciales activados con consentimiento del usuario.');
+</script>
+
+<!-- 1. Modal Emergente de Consentimiento de Cookies -->
+<div id="hrCookieModalBackdrop"
+     class="hr-cookie-backdrop"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="hrCookieModalTitle"
+     aria-describedby="hrCookieModalDesc"
+     data-cookies-url="{% url 'configurar_cookies_perfil' %}"
+     data-user-role="{{ rol_activo|default:perfil|default:'DONANTE' }}"
+     data-user-notif="{{ notificaciones|default:'true' }}">
+    <div class="hr-cookie-modal">
+        <div class="hr-cookie-body">
+            <div class="hr-cookie-header">
+                <div class="hr-cookie-icon-box" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="m9 12 2 2 4-4"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="hr-cookie-badge">Estándar GDPR / ePrivacy · HandRed</span>
+                    <h2 id="hrCookieModalTitle" class="hr-cookie-title">Tu privacidad y uso de cookies</h2>
+                </div>
+            </div>
+
+            <p id="hrCookieModalDesc" class="hr-cookie-text">
+                Hola <strong>{{ user|default:'Visitante' }}</strong>. Utilizamos cookies técnicas obligatorias del servidor (<code>sessionid</code> y <code>csrftoken</code>) para mantener tu sesión segura y proteger tus operaciones. Adicionalmente, con tu permiso, empleamos cookies de preferencias y analíticas almacenadas en tu navegador.
+            </p>
+
+            <button type="button"
+                    id="btnConfigureCookies"
+                    class="hr-cookie-config-toggle"
+                    aria-expanded="false"
+                    aria-controls="hrCookieSettingsPanel">
+                <span>Configurar cookies y ver detalle técnico</span>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m6 9 6 6 6-6"/>
+                </svg>
+            </button>
+
+            <div id="hrCookieSettingsPanel" class="hr-cookie-settings-panel">
+                <div class="hr-cookie-category">
+                    <div class="hr-cookie-category-top">
+                        <div class="hr-cookie-category-name">
+                            <span>1. Cookies Técnicas y de Sesión (Servidor)</span>
+                            <span class="hr-cookie-tag-mandatory">Obligatorias</span>
+                        </div>
+                        <label class="hr-switch" title="Siempre activas">
+                            <input type="checkbox" checked disabled aria-label="Cookies técnicas obligatorias">
+                            <span class="hr-slider"></span>
+                        </label>
+                    </div>
+                    <p class="hr-cookie-category-desc">
+                        Indispensables para mantener tu sesión autenticada, proteger formularios contra ataques CSRF y recordar tu decisión.
+                    </p>
+                </div>
+
+                <div class="hr-cookie-category">
+                    <div class="hr-cookie-category-top">
+                        <div class="hr-cookie-category-name">
+                            <span>2. Cookies de Preferencias y Perfil (Cliente)</span>
+                            <span class="hr-cookie-tag-optional">Opcionales</span>
+                        </div>
+                        <label class="hr-switch">
+                            <input type="checkbox" id="chkPreferencesCookies" checked aria-label="Cookies de preferencias opcionales">
+                            <span class="hr-slider"></span>
+                        </label>
+                    </div>
+                    <p class="hr-cookie-category-desc">
+                        Permiten recordar en el navegador tu idioma regional, rol operativo activo y configuración de alertas.
+                    </p>
+                </div>
+
+                <div class="hr-cookie-category">
+                    <div class="hr-cookie-category-top">
+                        <div class="hr-cookie-category-name">
+                            <span>3. Cookies Analíticas de Emergencias</span>
+                            <span class="hr-cookie-tag-optional">Opcionales</span>
+                        </div>
+                        <label class="hr-switch">
+                            <input type="checkbox" id="chkAnalyticsCookies" checked aria-label="Cookies analíticas opcionales">
+                            <span class="hr-slider"></span>
+                        </label>
+                    </div>
+                    <p class="hr-cookie-category-desc">
+                        Activan métricas de rendimiento logístico y scripts de seguimiento de impacto en campañas humanitarias.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="hr-cookie-footer">
+            <button type="button" id="btnRejectCookies" class="hr-cookie-btn hr-cookie-btn-reject">
+                Solo esenciales / Rechazar
+            </button>
+
+            <div class="hr-cookie-actions-right">
+                <button type="button" id="btnSaveCookiePrefs" class="hr-cookie-btn hr-cookie-btn-save">
+                    Guardar selección
+                </button>
+                <button type="button" id="btnAcceptAllCookies" class="hr-cookie-btn hr-cookie-btn-accept">
+                    Aceptar todas
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Widget Flotante Colapsable de Diagnóstico Técnico (Sesiones vs Cookies) -->
+<div class="hr-diag-fab-wrap">
+    <div id="hrDiagPopover" class="hr-diag-popover" role="region" aria-label="Diagnóstico de Sesión y Cookies">
+        <div class="hr-diag-head">
+            <h4>
+                <span class="hr-diag-dot"></span>
+                Estado de Sesión y Cookies
+            </h4>
+            <button type="button" id="btnCloseDiagPopover" class="hr-diag-close" aria-label="Cerrar panel">✕</button>
+        </div>
+
+        <div class="hr-diag-body">
+            <!-- Bloque 1: Sesión en Servidor (request.session) -->
+            <div class="hr-diag-box">
+                <div class="hr-diag-box-title">
+                    <span>Sesión Servidor (<code>request.session</code>)</span>
+                    <span class="hr-diag-badge hr-diag-badge--ok">MySQL</span>
+                </div>
+                <div class="hr-diag-row">
+                    <span>Usuario / Rol:</span>
+                    <strong>{{ user|default:"Anónimo" }} ({{ rol_activo|default:"VISITANTE" }})</strong>
+                </div>
+                <div class="hr-diag-row">
+                    <span>Interacciones en sesión:</span>
+                    <span class="hr-diag-badge">{{ sesion_contador_visitas|default:1 }} vista(s)</span>
+                </div>
+                <div class="hr-diag-row">
+                    <span>Último centro visto:</span>
+                    <strong>
+                        {% if sesion_ultima_ubicacion %}
+                            {{ sesion_ultima_ubicacion }}
+                        {% else %}
+                            <em>Ninguno aún</em>
+                        {% endif %}
+                    </strong>
+                </div>
+                {% if sesion_ultima_catastrofe %}
+                <div class="hr-diag-row">
+                    <span>Última alerta:</span>
+                    <strong>{{ sesion_ultima_catastrofe|truncatechars:28 }}</strong>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Bloque 2: Cookies en Cliente (document.cookie / F12) -->
+            <div class="hr-diag-box">
+                <div class="hr-diag-box-title">
+                    <span>Cookies Navegador (<code>F12 Storage</code>)</span>
+                    <span class="hr-diag-badge" data-cookie-status-badge>{{ cookie_consent|default:"Pendiente" }}</span>
+                </div>
+                <div class="hr-diag-row">
+                    <span><code>sessionid</code> (Servidor):</span>
+                    <span>HttpOnly · Lax</span>
+                </div>
+                <div class="hr-diag-row">
+                    <span><code>cookie_consent</code> (Cliente):</span>
+                    <span>max-age=31536000 (1 año)</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="hr-diag-foot">
+            <button type="button" class="hr-diag-btn" onclick="if(window.abrirModalCookiesHandRed) window.abrirModalCookiesHandRed();">
+                Preferencias de Cookies
+            </button>
+            <a href="{% url 'estado_sesion_cookies' %}" target="_blank" class="hr-diag-btn">
+                Ver JSON en vivo
+            </a>
+        </div>
+    </div>
+
+    <button type="button" id="btnToggleDiagPopover" class="hr-diag-fab" title="Ver estado de request.session y cookies">
+        <span class="hr-diag-dot"></span>
+        <span>Diagnóstico Sesión / Cookies</span>
+    </button>
+</div>
+
+<script>
+    (function () {
+        document.addEventListener('DOMContentLoaded', function () {
+            const backdrop = document.getElementById('hrCookieModalBackdrop');
+            const btnToggleDiag = document.getElementById('btnToggleDiagPopover');
+            const btnCloseDiag = document.getElementById('btnCloseDiagPopover');
+            const diagPopover = document.getElementById('hrDiagPopover');
+
+            if (btnToggleDiag && diagPopover) {
+                btnToggleDiag.addEventListener('click', function () {
+                    diagPopover.classList.toggle('is-open');
+                });
+            }
+            if (btnCloseDiag && diagPopover) {
+                btnCloseDiag.addEventListener('click', function () {
+                    diagPopover.classList.remove('is-open');
+                });
+            }
+
+            if (!backdrop) return;
+
+            const btnAcceptAll = document.getElementById('btnAcceptAllCookies');
+            const btnReject = document.getElementById('btnRejectCookies');
+            const btnConfigure = document.getElementById('btnConfigureCookies');
+            const btnSavePrefs = document.getElementById('btnSaveCookiePrefs');
+            const settingsPanel = document.getElementById('hrCookieSettingsPanel');
+            const chkPreferences = document.getElementById('chkPreferencesCookies');
+            const chkAnalytics = document.getElementById('chkAnalyticsCookies');
+
+            const cookiesUrl = backdrop.dataset.cookiesUrl || '/cookies/';
+            const userRole = backdrop.dataset.userRole || 'DONANTE';
+            const userNotif = backdrop.dataset.userNotif || 'true';
+
+            function getCookie(name) {
+                const cookies = document.cookie ? document.cookie.split('; ') : [];
+                for (let i = 0; i < cookies.length; i++) {
+                    const parts = cookies[i].split('=');
+                    const key = decodeURIComponent(parts[0]);
+                    if (key === name) {
+                        return decodeURIComponent(parts.slice(1).join('='));
+                    }
+                }
+                return null;
+            }
+
+            function deleteCookie(name) {
+                document.cookie = name + '=; path=/; max-age=0; SameSite=Lax';
+            }
+
+            function ejecutarScriptsPermitidos(categoria) {
+                const blockedScripts = document.querySelectorAll(
+                    'script[type="text/plain"][data-cookie-category="' + categoria + '"]'
+                );
+                blockedScripts.forEach(function (oldScript) {
+                    const newScript = document.createElement('script');
+                    Array.from(oldScript.attributes).forEach(function (attr) {
+                        if (attr.name !== 'type') {
+                            newScript.setAttribute(attr.name, attr.value);
+                        }
+                    });
+                    newScript.type = 'text/javascript';
+                    newScript.textContent = oldScript.textContent;
+                    oldScript.parentNode.replaceChild(newScript, oldScript);
+                });
+            }
+
+            function aplicarPoliticaCookies(consentValue, opts) {
+                const allowPrefs = opts ? opts.preferences : (consentValue === 'accepted');
+                const allowAnalytics = opts ? opts.analytics : (consentValue === 'accepted');
+
+                if (consentValue === 'accepted') {
+                    if (allowPrefs) {
+                        document.cookie = 'lang=es-cl; path=/; max-age=3600; SameSite=Lax';
+                        document.cookie = 'perfil=' + encodeURIComponent(userRole) + '; path=/; max-age=3600; SameSite=Lax';
+                        document.cookie = 'notificaciones=' + encodeURIComponent(userNotif) + '; path=/; max-age=3600; SameSite=Lax';
+                        ejecutarScriptsPermitidos('preferences');
+                    } else {
+                        deleteCookie('lang');
+                        deleteCookie('perfil');
+                        deleteCookie('notificaciones');
+                    }
+
+                    if (allowAnalytics) {
+                        document.cookie = 'handred_analytics=enabled; path=/; max-age=3600; SameSite=Lax';
+                        ejecutarScriptsPermitidos('analytics');
+                    } else {
+                        deleteCookie('handred_analytics');
+                    }
+                } else {
+                    deleteCookie('lang');
+                    deleteCookie('perfil');
+                    deleteCookie('notificaciones');
+                    deleteCookie('handred_analytics');
+                }
+            }
+
+            window.abrirModalCookiesHandRed = function () {
+                if (diagPopover) diagPopover.classList.remove('is-open');
+                backdrop.style.display = 'flex';
+                backdrop.classList.remove('is-closing');
+                requestAnimationFrame(function () {
+                    backdrop.classList.add('is-visible');
+                });
+            };
+
+            const currentConsent = getCookie('cookie_consent');
+
+            if (!currentConsent) {
+                aplicarPoliticaCookies('rejected');
+                window.abrirModalCookiesHandRed();
+            } else {
+                aplicarPoliticaCookies(currentConsent);
+            }
+
+            function actualizarIndicadoresUI(consentState) {
+                document.querySelectorAll('[data-cookie-status-badge]').forEach(function (el) {
+                    el.textContent = consentState === 'accepted' ? 'Aceptadas (accepted)' : 'Solo esenciales (rejected)';
+                });
+            }
+
+            function guardarConsentimiento(consentState, options) {
+                const prefs = options ? options.preferences : (consentState === 'accepted');
+                const analytics = options ? options.analytics : (consentState === 'accepted');
+
+                if (consentState === 'accepted') {
+                    document.cookie = 'cookie_consent=accepted; path=/; max-age=31536000; SameSite=Lax';
+                } else {
+                    document.cookie = 'cookie_consent=rejected; path=/; max-age=31536000; SameSite=Lax';
+                }
+
+                aplicarPoliticaCookies(consentState, {
+                    preferences: prefs,
+                    analytics: analytics
+                });
+
+                actualizarIndicadoresUI(consentState);
+
+                const csrfToken = getCookie('csrftoken') || '';
+                const bodyParams = new URLSearchParams();
+                bodyParams.append('consent', consentState);
+                bodyParams.append('preferences', prefs ? 'true' : 'false');
+                bodyParams.append('analytics', analytics ? 'true' : 'false');
+
+                fetch(cookiesUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: bodyParams.toString(),
+                    credentials: 'same-origin'
+                }).catch(function () {});
+
+                backdrop.classList.remove('is-visible');
+                backdrop.classList.add('is-closing');
+                setTimeout(function () {
+                    backdrop.style.display = 'none';
+                }, 320);
+            }
+
+            if (btnAcceptAll) {
+                btnAcceptAll.addEventListener('click', function () {
+                    guardarConsentimiento('accepted', { preferences: true, analytics: true });
+                });
+            }
+
+            if (btnReject) {
+                btnReject.addEventListener('click', function () {
+                    guardarConsentimiento('rejected', { preferences: false, analytics: false });
+                });
+            }
+
+            if (btnConfigure && settingsPanel) {
+                btnConfigure.addEventListener('click', function () {
+                    const isOpen = settingsPanel.classList.toggle('is-open');
+                    btnConfigure.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                    if (btnSavePrefs) {
+                        btnSavePrefs.classList.toggle('is-visible', isOpen);
+                    }
+                });
+            }
+
+            if (btnSavePrefs) {
+                btnSavePrefs.addEventListener('click', function () {
+                    const prefChecked = chkPreferences ? chkPreferences.checked : false;
+                    const analyticsChecked = chkAnalytics ? chkAnalytics.checked : false;
+                    const finalConsent = (prefChecked || analyticsChecked) ? 'accepted' : 'rejected';
+
+                    guardarConsentimiento(finalConsent, {
+                        preferences: prefChecked,
+                        analytics: analyticsChecked
+                    });
+                });
+            }
+        });
+    })();
+</script>

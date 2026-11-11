@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donar a {{ catastrofe.titulo }} | HandRed</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --accent: #f97316;
+            --accent-hover: #ea580c;
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg);
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 4rem 1.5rem; }
+        .top-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .back-nav { display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none; color: var(--primary); font-weight: 700; font-size: 0.95rem; }
+
+        .admin-actions { display: flex; gap: 0.65rem; flex-wrap: wrap; }
+        .btn-admin {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.5rem 0.95rem;
+            border-radius: 0.6rem;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-decoration: none;
+            background: white;
+            color: var(--primary);
+            border: 1px solid var(--border);
+            transition: all 0.15s ease;
+        }
+        .btn-admin:hover { background: #eff6ff; border-color: #bfdbfe; }
+        .btn-admin-danger { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+        .btn-admin-danger:hover { background: #fee2e2; }
+
+        .alerts { display: grid; gap: 0.75rem; margin-bottom: 1.5rem; }
+        .alert {
+            padding: 0.95rem 1.25rem;
+            border-radius: 0.85rem;
+            font-size: 0.92rem;
+            font-weight: 600;
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+        .alert-error {
+            background: #fef2f2;
+            color: #991b1b;
+            border-color: #fecaca;
+        }
+
+        /* Portada con Foto */
+        .incident-header {
+            position: relative;
+            height: 320px;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15);
+            width: 100%;
+        }
+        .incident-cover {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .incident-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(15, 23, 42, 0.9) 10%, rgba(15, 23, 42, 0.3) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 2.5rem;
+            color: white;
+            z-index: 2;
+        }
+        .badges-wrapper { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; align-items: center; flex-wrap: wrap; }
+        .badge { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 700; padding: 0.35rem 0.8rem; border-radius: 0.5rem; }
+        .badge-cat { background: rgba(255,255,255,0.2); backdrop-filter: blur(6px); }
+        .badge-active { background: #ef4444; }
+        .badge-closed { background: #64748b; }
+
+        .incident-overlay h1 { font-size: 2.3rem; font-weight: 800; line-height: 1.2; margin-bottom: 0.3rem; }
+        .incident-overlay p { display: flex; align-items: center; gap: 0.5rem; font-size: 1.05rem; opacity: 0.95; color: #ffffff; }
+
+        .lucide-icon {
+            width: 18px !important;
+            height: 18px !important;
+            min-width: 18px !important;
+            min-height: 18px !important;
+            max-width: 18px !important;
+            max-height: 18px !important;
+            object-fit: contain !important;
+            display: inline-block !important;
+            vertical-align: middle !important;
+            flex-shrink: 0 !important;
+        }
+        .incident-overlay .lucide-icon,
+        .badge .lucide-icon {
+            filter: brightness(0) invert(1);
+        }
+
+        /* Layout de dos columnas para donar */
+        .detail-layout {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+        @media(max-width: 900px) { .detail-layout { grid-template-columns: 1fr; } }
+
+        /* Tarjeta de información */
+        .info-card {
+            background: var(--surface);
+            border-radius: 1.25rem;
+            border: 1px solid var(--border);
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
+            margin-bottom: 2rem;
+        }
+        .info-card h3 { font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; color: var(--primary); }
+        .info-card p { font-size: 1rem; color: #334155; line-height: 1.7; }
+
+        /* Formulario flotante */
+        .form-card {
+            background: var(--surface);
+            border-radius: 1.25rem;
+            border: 1px solid var(--border);
+            padding: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+            position: sticky;
+            top: 2rem;
+        }
+        .form-card h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; }
+
+        .form-group { margin-bottom: 1.25rem; }
+        label { display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.4rem; }
+        input, select {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 0.6rem;
+            font-family: inherit;
+            font-size: 0.95rem;
+            background: #f8fafc;
+        }
+        input:focus, select:focus { outline: none; border-color: var(--primary-light); background: white; }
+
+        .submit-btn {
+            width: 100%;
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 800;
+            border-radius: 0.65rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-decoration: none;
+            display: block;
+            text-align: center;
+        }
+        .submit-btn:hover { background: var(--accent-hover); }
+
+        .auth-notice-box {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 0.9rem;
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+            color: #1e3a8a;
+            font-size: 0.9rem;
+            line-height: 1.55;
+        }
+
+        /* Historial */
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--border); gap: 1rem; }
+        .history-item:last-child { border-bottom: none; }
+        .donor-name { font-weight: 700; font-size: 0.95rem; }
+        .donor-detail { color: var(--text-muted); font-size: 0.9rem; }
+        .donor-badge { background: #eff6ff; color: var(--primary); font-size: 0.75rem; font-weight: 700; padding: 0.35rem 0.75rem; border-radius: 0.4rem; white-space: nowrap; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="top-actions">
+            <a href="{% url 'home' %}" class="back-nav">
+                <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/arrow-left.svg" width="18" height="18" alt="arrow-left">
+                Volver al mapa de catástrofes
+            </a>
+            <div class="admin-actions">
+                {% if is_auth %}
+                    <a href="{% url 'listar_ubicaciones' %}" class="btn-admin">Directorio de Ubicaciones</a>
+                {% endif %}
+                {% if es_logistica %}
+                    <a href="{% url 'panel_logistica' %}" class="btn-admin">Logística y Despacho</a>
+                {% endif %}
+                {% if es_gestor %}
+                    <a href="{% url 'editar_catastrofe' catastrofe.id %}" class="btn-admin">Editar Emergencia</a>
+                    <a href="{% url 'eliminar_catastrofe' catastrofe.id %}" class="btn-admin btn-admin-danger">Eliminar Emergencia</a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if messages %}
+        <div class="alerts">
+            {% for message in messages %}
+            <div class="alert {% if 'error' in message.tags or 'warning' in message.tags %}alert-error{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Portada fotográfica -->
+        <header class="incident-header">
+            <img class="incident-cover" src="{{ catastrofe.imagen_url }}" alt="{{ catastrofe.titulo }}">
+            <div class="incident-overlay">
+                <div class="badges-wrapper">
+                    <span class="badge badge-cat">{{ catastrofe.get_tipo_display }}</span>
+                    {% if catastrofe.activa %}
+                        <span class="badge badge-active"><img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/circle-alert.svg" width="18" height="18" alt="circle-alert"> Emergencia Activa</span>
+                    {% else %}
+                        <span class="badge badge-closed"><img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/circle-check.svg" width="18" height="18" alt="circle-check"> Cerrada</span>
+                    {% endif %}
+                </div>
+                <h1>{{ catastrofe.titulo }}</h1>
+                <p>
+                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/map-pin.svg" width="18" height="18" alt="map-pin">
+                    <span>Sector afectado: <strong>{{ catastrofe.ubicacion }}</strong> · Fecha: {{ catastrofe.fecha_ocurrencia }}</span>
+                </p>
+            </div>
+        </header>
+
+        <div class="detail-layout">
+            <!-- Columna Izquierda: Información, Centros Vinculados y Donaciones previas -->
+            <div>
+                <section class="info-card">
+                    <h3>Reporte de la Situación</h3>
+                    <p>{{ catastrofe.descripcion }}</p>
+                </section>
+
+                <!-- Centros de acopio vinculados a esta alerta específica -->
+                {% if centros_cercanos %}
+                <section class="info-card">
+                    <h3>Centros de Acopio Vinculados a esta Emergencia</h3>
+                    <div>
+                        {% for centro in centros_cercanos %}
+                        <div class="history-item">
+                            <div>
+                                <div class="donor-name">{{ centro.nombre }}</div>
+                                <div class="donor-detail">{{ centro.direccion }} ({{ centro.ubicacion.comuna }}, {{ centro.ubicacion.region }})</div>
+                            </div>
+                            <span class="donor-badge">{{ centro.get_estado_display }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
+                {% endif %}
+
+                <section class="info-card">
+                    <h3>Historial de Solidaridad Comunitaria ({{ total_donaciones_evento|default:donaciones_recientes|length }} aportes)</h3>
+                    <div>
+                        {% for d in donaciones_recientes %}
+                            <div class="history-item">
+                                <div>
+                                    <div class="donor-name">{{ d.nombre_donante }}</div>
+                                    <div class="donor-detail">{{ d.detalle_o_monto }} · <small>Estado: {{ d.get_estado_display }}</small></div>
+                                </div>
+                                <span class="donor-badge">{{ d.get_tipo_display }}</span>
+                            </div>
+                        {% empty %}
+                            <p style="color: var(--text-muted); padding: 1rem 0;">Aún no se registran donaciones para esta causa. ¡Sé el primero en colaborar!</p>
+                        {% endfor %}
+                    </div>
+                </section>
+            </div>
+
+            <!-- Columna Derecha: Formulario de Donación (Requiere Autenticación) -->
+            <div>
+                <div class="form-card">
+                    {% if catastrofe.activa %}
+                        <h2>Hacer un Aporte</h2>
+                        {% if is_auth %}
+                            <form method="POST">
+                                {% csrf_token %}
+                                <div class="form-group">
+                                    <label for="nombre">Nombre o Entidad:</label>
+                                    <input type="text" id="nombre" name="nombre" value="{{ user }}" placeholder="Ej: Marcela Soto" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="correo">Correo Electrónico:</label>
+                                    <input type="email" id="correo" name="correo" value="{{ request.user.email|default:'' }}" placeholder="marcela@ejemplo.com" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="tipo">Tipo de Contribución:</label>
+                                    <select id="tipo" name="tipo">
+                                        <option value="COMIDA">Alimentos no perecibles / Agua</option>
+                                        <option value="ROPA">Ropa de abrigo / Frazadas</option>
+                                        <option value="DINERO">Donación monetaria</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="monto_estimado">Valor o Monto Estimado en CLP (Opcional):</label>
+                                    <input type="number" id="monto_estimado" name="monto_estimado" min="0" step="100" value="0" placeholder="Ej: 25000">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="detalle">Detalle del Aporte:</label>
+                                    <input type="text" id="detalle" name="detalle" placeholder="Ej: 5 cajas de leche y 2 frazadas / $25.000" required>
+                                </div>
+
+                                <button type="submit" class="submit-btn">Confirmar Donación</button>
+                            </form>
+                        {% else %}
+                            <div class="auth-notice-box">
+                                <strong>Autenticación requerida para donar:</strong><br>
+                                Para garantizar la trazabilidad del aporte, la persistencia en tu historial y la transparencia humanitaria, debes iniciar sesión con tu cuenta antes de registrar una donación.
+                            </div>
+                            <a href="{% url 'login' %}?next={{ request.path }}" class="submit-btn" style="margin-bottom: 0.75rem;">
+                                Iniciar Sesión para Donar
+                            </a>
+                            <a href="{% url 'registro' %}" class="submit-btn" style="background: var(--primary);">
+                                Crear Cuenta de Donante
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <h2>Campaña Finalizada</h2>
+                        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Las donaciones para esta catástrofe se encuentran temporalmente cerradas por cumplimiento de meta de asistencia.</p>
+                        <a href="{% url 'home' %}" class="submit-btn" style="background: #64748b;">Explorar Otras Campañas</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal GDPR de Consentimiento de Cookies + Botón Flotante de Diagnóstico -->
+    {% include 'includes/_cookie_modal.html' %}
+</body>
+</html>

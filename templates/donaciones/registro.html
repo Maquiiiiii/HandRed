@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Donante | HandRed</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-header: #1e3a8a;
+            --accent-btn: #f97316;
+            --accent-btn-hover: #ea580c;
+            --bg-deep: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --input-bg: #0f172a;
+            --input-border: #334155;
+            --text-high: #f8fafc;
+            --text-muted: #94a3b8;
+            --label-text: #cbd5e1;
+            --error-bg: rgba(239, 68, 68, 0.15);
+            --error-border: #ef4444;
+            --error-text: #fca5a5;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-deep);
+            background-image: 
+                radial-gradient(circle at 50% 10%, rgba(30, 58, 138, 0.45) 0%, transparent 65%),
+                radial-gradient(#334155 1px, transparent 1px);
+            background-size: 100% 100%, 24px 24px;
+            color: var(--text-high);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.25rem;
+        }
+
+        .reg-wrapper {
+            width: 100%;
+            max-width: 560px;
+        }
+
+        .reg-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.6);
+            padding: 2.25rem 2.2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .reg-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #1e3a8a 0%, #f97316 100%);
+        }
+
+        .reg-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(30, 58, 138, 0.35);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #93c5fd;
+            padding: 0.4rem 0.95rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 0.85rem;
+        }
+
+        .reg-header h1 {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 0.35rem;
+        }
+
+        .reg-header p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .role-lock-notice {
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #6ee7b7;
+            font-size: 0.8rem;
+            padding: 0.7rem 1rem;
+            border-radius: 10px;
+            margin-bottom: 1.35rem;
+            text-align: center;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        @media (max-width: 540px) {
+            .form-grid { grid-template-columns: 1fr; }
+        }
+
+        .form-group { margin-bottom: 1rem; }
+        .form-group.full { grid-column: 1 / -1; }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.35rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--label-text);
+        }
+
+        .form-group input {
+            width: 100%;
+            background-color: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 10px;
+            padding: 10px 13px;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--accent-btn);
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
+        }
+
+        .field-error {
+            color: var(--error-text);
+            font-size: 0.78rem;
+            margin-top: 0.3rem;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background-color: var(--accent-btn);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 20px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 0.5rem;
+            box-shadow: 0 4px 14px rgba(249, 115, 22, 0.35);
+        }
+
+        .btn-submit:hover {
+            background-color: var(--accent-btn-hover);
+            transform: translateY(-1px);
+        }
+
+        .reg-footer {
+            margin-top: 1.4rem;
+            text-align: center;
+            border-top: 1px solid rgba(51, 65, 85, 0.7);
+            padding-top: 1.1rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .reg-footer a {
+            color: #93c5fd;
+            font-weight: 700;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="reg-wrapper">
+        <div class="reg-card">
+            <div class="reg-header">
+                <div class="brand-badge">
+                    <span>HandRed · Comunidad Solidaria</span>
+                </div>
+                <h1>Crear Cuenta de Donante</h1>
+                <p>Regístrate para realizar aportes trazables y consultar centros de acopio en emergencias.</p>
+            </div>
+
+            <div class="role-lock-notice">
+                Perfil asignado automáticamente: <strong>Donante Solidario</strong>.<br>
+                *(Los perfiles de Coordinador, Transportista y Administrador son asignados exclusivamente por la Administración).*
+            </div>
+
+            <form method="post" action="{% url 'registro' %}" novalidate>
+                {% csrf_token %}
+                <div class="form-grid">
+                    <div class="form-group full">
+                        <label for="{{ form.username.id_for_label }}">Nombre de usuario *</label>
+                        {{ form.username }}
+                        {% for err in form.username.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.nombres.id_for_label }}">Nombres *</label>
+                        {{ form.nombres }}
+                        {% for err in form.nombres.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.apellidos.id_for_label }}">Apellidos *</label>
+                        {{ form.apellidos }}
+                        {% for err in form.apellidos.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                    </div>
+
+                    <div class="form-group full">
+                        <label for="{{ form.email.id_for_label }}">Correo electrónico *</label>
+                        {{ form.email }}
+                        {% for err in form.email.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.rut.id_for_label }}">RUT (Opcional)</label>
+                        {{ form.rut }}
+                        {% for err in form.rut.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.telefono.id_for_label }}">Teléfono (Opcional)</label>
+                        {{ form.telefono }}
+                        {% for err in form.telefono.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.password.id_for_label }}">Contraseña *</label>
+                        {{ form.password }}
+                        {% for err in form.password.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.password_confirm.id_for_label }}">Confirmar contraseña *</label>
+                        {{ form.password_confirm }}
+                        {% for err in form.password_confirm.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit">Completar Registro como Donante</button>
+            </form>
+
+            <div class="reg-footer">
+                ¿Ya tienes cuenta? <a href="{% url 'login' %}">Iniciar Sesión</a> · <a href="{% url 'home' %}">Volver al inicio</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

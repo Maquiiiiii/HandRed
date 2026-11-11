@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión | HandRed</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-header: #1e3a8a;
+            --accent-btn: #f97316;
+            --accent-btn-hover: #ea580c;
+            --bg-deep: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --input-bg: #0f172a;
+            --input-border: #334155;
+            --text-high: #f8fafc;
+            --text-muted: #94a3b8;
+            --label-text: #cbd5e1;
+            --error-bg: rgba(239, 68, 68, 0.15);
+            --error-border: #ef4444;
+            --error-text: #fca5a5;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-deep);
+            background-image: 
+                radial-gradient(circle at 50% 10%, rgba(30, 58, 138, 0.45) 0%, transparent 65%),
+                radial-gradient(#334155 1px, transparent 1px);
+            background-size: 100% 100%, 24px 24px;
+            color: var(--text-high);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 440px;
+        }
+
+        .login-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.6);
+            padding: 2.5rem 2.2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #1e3a8a 0%, #f97316 100%);
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(30, 58, 138, 0.35);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #93c5fd;
+            padding: 0.45rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            margin-bottom: 1rem;
+        }
+
+        .brand-badge img {
+            width: 18px;
+            height: 18px;
+            filter: invert(72%) sepia(35%) saturate(850%) hue-rotate(185deg) brightness(101%) contrast(98%);
+        }
+
+        .login-header h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 0.4rem;
+            letter-spacing: -0.02em;
+        }
+
+        .login-header p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .alerts-container { margin-bottom: 1.5rem; display: grid; gap: 0.65rem; }
+
+        .alert {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.85rem 1rem;
+            border-radius: 10px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .alert-error {
+            background-color: var(--error-bg);
+            border: 1px solid var(--error-border);
+            color: var(--error-text);
+        }
+
+        .alert-error img {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            filter: invert(68%) sepia(34%) saturate(2284%) hue-rotate(314deg) brightness(101%) contrast(98%);
+        }
+
+        .alert-success {
+            background-color: rgba(16, 185, 129, 0.15);
+            border: 1px solid #10b981;
+            color: #6ee7b7;
+        }
+
+        .security-banner {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(249, 115, 22, 0.5);
+            border-radius: 12px;
+            padding: 0.9rem 1rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.82rem;
+            color: #fed7aa;
+            line-height: 1.45;
+        }
+
+        .security-banner--permaban {
+            border-color: #ef4444;
+            background: rgba(127, 29, 29, 0.35);
+            color: #fecaca;
+        }
+
+        .security-banner strong {
+            color: #ffffff;
+        }
+
+        .countdown-pill {
+            display: inline-block;
+            background: #f97316;
+            color: #ffffff;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            margin-left: 4px;
+        }
+
+        .security-policy-note {
+            margin-top: 1.1rem;
+            padding: 0.65rem 0.85rem;
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(51, 65, 85, 0.75);
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .form-group { margin-bottom: 1.25rem; }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.45rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--label-text);
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            width: 18px;
+            height: 18px;
+            opacity: 0.6;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            filter: invert(80%) sepia(10%) saturate(200%) hue-rotate(180deg);
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            background-color: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 10px;
+            padding: 11px 14px 11px 42px;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: all 0.2s ease-in-out;
+            outline: none;
+        }
+
+        .input-wrapper input::placeholder { color: #64748b; }
+
+        .input-wrapper input:focus {
+            border-color: var(--accent-btn);
+            background-color: #0b1120;
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.25);
+        }
+
+        .btn-submit {
+            width: 100%;
+            background-color: var(--accent-btn);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 20px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+            box-shadow: 0 4px 14px rgba(249, 115, 22, 0.35);
+        }
+
+        .btn-submit:hover {
+            background-color: var(--accent-btn-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(249, 115, 22, 0.45);
+        }
+
+        .btn-submit img {
+            width: 18px;
+            height: 18px;
+            filter: brightness(0) invert(1);
+        }
+
+        .register-cta {
+            margin-top: 1.25rem;
+            text-align: center;
+            font-size: 0.86rem;
+            color: var(--text-muted);
+        }
+
+        .register-cta a {
+            color: #93c5fd;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .register-cta a:hover { text-decoration: underline; }
+
+        .login-footer {
+            margin-top: 1.5rem;
+            text-align: center;
+            border-top: 1px solid rgba(51, 65, 85, 0.7);
+            padding-top: 1.2rem;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 600;
+            transition: color 0.2s ease;
+        }
+
+        .back-link:hover { color: #f8fafc; }
+
+        .back-link img {
+            width: 16px;
+            height: 16px;
+            filter: invert(70%) sepia(10%) saturate(300%) hue-rotate(180deg);
+        }
+    </style>
+</head>
+<body>
+    <div class="login-wrapper">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="brand-badge">
+                    <img src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/globe.svg" alt="HandRed">
+                    <span>HandRed · Acceso a la Plataforma</span>
+                </div>
+                <h1>Iniciar Sesión</h1>
+                <p>Ingresa tus credenciales para donar, gestionar centros de acopio o coordinar despachos.</p>
+            </div>
+
+            {% if messages %}
+            <div class="alerts-container">
+                {% for message in messages %}
+                <div class="alert alert-{% if 'error' in message.tags or 'warning' in message.tags %}error{% else %}success{% endif %}">
+                    <img src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/alert-circle.svg" alt="Alerta">
+                    <span>{{ message }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if bloqueado_permanente %}
+            <div class="security-banner security-banner--permaban" role="alert">
+                <strong>Estado de Cuenta: Baneado Permanentemente (Permaban)</strong><br>
+                Se registraron <strong>{{ intentos_fallidos }} / 12</strong> intentos fallidos consecutivos. La cuenta fue desactivada automáticamente (<code>is_active = False</code>). Solicita su restablecimiento en el Panel de Desbloqueo del Superadministrador.
+            </div>
+            {% elif bloqueado_temporal %}
+            <div class="security-banner" role="alert">
+                <strong>Protección Antifuerza Bruta Activa ({{ intentos_fallidos }} / 12 fallos):</strong><br>
+                Acceso temporalmente suspendido. Tiempo restante:
+                <span class="countdown-pill" id="lockout-timer" data-seconds="{{ segundos_restantes }}">{{ segundos_restantes }} s</span>
+            </div>
+            {% elif intentos_fallidos %}
+            <div class="security-banner" role="status">
+                <strong>Auditoría de Seguridad:</strong> Llevas <strong>{{ intentos_fallidos }} de 12</strong> intentos fallidos acumulados. Al acertar tu contraseña antes del bloqueo, el contador se restablecerá a 0.
+            </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'login' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.GET.next }}">
+
+                <div class="form-group">
+                    <label for="id_username">Nombre de usuario</label>
+                    <div class="input-wrapper">
+                        <img class="input-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/user.svg" alt="Usuario">
+                        <input type="text" name="username" id="id_username" value="{{ request.POST.username|default:'' }}" placeholder="Ingresa tu usuario..." required autocomplete="username" autofocus>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_password">Contraseña</label>
+                    <div class="input-wrapper">
+                        <img class="input-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/lock.svg" alt="Contraseña">
+                        <input type="password" name="password" id="id_password" placeholder="••••••••" required autocomplete="current-password">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit" id="btn-login-submit">
+                    <img src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/log-in.svg" alt="Acceder">
+                    <span>Iniciar Sesión</span>
+                </button>
+            </form>
+
+            <div class="security-policy-note">
+                Defensa activa escalonada: 3 fallos (20s) · 6 fallos (5m) · 9 fallos (30m) · 12 fallos (Permaban)
+            </div>
+
+            <div class="register-cta">
+                ¿Aún no tienes cuenta? <a href="{% url 'registro' %}">Regístrate como Donante</a>
+            </div>
+
+            <div class="login-footer">
+                <a href="{% url 'home' %}" class="back-link">
+                    <img src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/arrow-left.svg" alt="Volver">
+                    <span>Volver al inicio</span>
+                </a>
+            </div>
+        </div>
+    </div>
+    {% if bloqueado_temporal and segundos_restantes %}
+    <script>
+        (function() {
+            var timerEl = document.getElementById('lockout-timer');
+            if (!timerEl) return;
+            var remaining = parseInt(timerEl.getAttribute('data-seconds'), 10) || 0;
+            function formatTime(sec) {
+                if (sec < 60) return sec + ' s';
+                var m = Math.floor(sec / 60);
+                var s = sec % 60;
+                return m + ' min ' + (s > 0 ? s + ' s' : '');
+            }
+            timerEl.textContent = formatTime(remaining);
+            var interval = setInterval(function() {
+                remaining -= 1;
+                if (remaining <= 0) {
+                    clearInterval(interval);
+                    timerEl.textContent = 'Castigo finalizado · Puedes reintentar';
+                    timerEl.style.background = '#10b981';
+                } else {
+                    timerEl.textContent = formatTime(remaining);
+                }
+            }, 1000);
+        })();
+    </script>
+    {% endif %}
+</body>
+</html>

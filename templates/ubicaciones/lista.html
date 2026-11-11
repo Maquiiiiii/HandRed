@@ -1,0 +1,201 @@
+{% extends 'ubicaciones/base.html' %}
+
+{% block titulo %}Ubicaciones y Centros de Acopio{% endblock %}
+
+{% block contenido %}
+<!-- Ruta de navegación -->
+<nav class="breadcrumb" aria-label="Ruta">
+    <span>Operaciones</span>
+    <svg class="icon icon--sm"><use href="#i-chevron-right"/></svg>
+    <span aria-current="page">Ubicaciones y Centros de Acopio</span>
+</nav>
+
+<!-- Cabecera de la sección -->
+<section class="page-head">
+    <div class="page-head__title">
+        <span class="icon-tile"><svg class="icon icon--lg"><use href="#i-map-pin"/></svg></span>
+        <div>
+            <h1>Ubicaciones Territoriales</h1>
+            <p>Directorio de regiones, comunas y centros de acopio habilitados (ODS 11 y ODS 13)</p>
+        </div>
+    </div>
+    {% if es_gestor %}
+    <a href="{% url 'crear_ubicacion' %}" class="btn btn--primary">
+        <svg class="icon"><use href="#i-plus"/></svg>
+        Nueva Ubicación
+    </a>
+    {% else %}
+    <span class="badge" title="El rol {{ rol_activo }} solo posee permiso de lectura/consulta">
+        Modo Consulta (Solo Lectura)
+    </span>
+    {% endif %}
+</section>
+
+<!-- Mensajes del sistema (éxito, advertencia, error) -->
+{% if messages %}
+<div class="alerts">
+    {% for mensaje in messages %}
+    <div class="alert {% if 'error' in mensaje.tags or 'warning' in mensaje.tags %}alert--error{% else %}alert--success{% endif %}" role="status">
+        {% if 'error' in mensaje.tags or 'warning' in mensaje.tags %}
+            <svg class="icon"><use href="#i-triangle-alert"/></svg>
+        {% else %}
+            <svg class="icon"><use href="#i-circle-check"/></svg>
+        {% endif %}
+        <span>{{ mensaje }}</span>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Panel con la tabla de datos y motor de búsqueda -->
+<section class="panel">
+    <header class="panel__head">
+        <h2>Directorio territorial</h2>
+        <span class="badge">
+            {% if query %}
+                {{ total_registros|default:ubicaciones|length }} resultado{{ total_registros|default:ubicaciones|length|pluralize }} para "{{ query }}"
+            {% else %}
+                {{ total_registros|default:ubicaciones|length }} registro{{ total_registros|default:ubicaciones|length|pluralize }}
+            {% endif %}
+        </span>
+    </header>
+
+    <!-- Barra de búsqueda y filtrado por criterio (método GET) -->
+    <div class="panel__filter">
+        <form method="GET" action="{% url 'listar_ubicaciones' %}" class="filter-form">
+            <div class="filter-select-wrap">
+                <select name="criterio" class="filter-select" aria-label="Criterio de búsqueda">
+                    <option value="todos" {% if criterio == 'todos' %}selected{% endif %}>Todos los campos</option>
+                    <option value="id" {% if criterio == 'id' %}selected{% endif %}>ID</option>
+                    <option value="region" {% if criterio == 'region' %}selected{% endif %}>Región</option>
+                    <option value="comuna" {% if criterio == 'comuna' %}selected{% endif %}>Comuna</option>
+                </select>
+            </div>
+
+            <div class="filter-input-wrap">
+                <svg class="icon filter-icon"><use href="#i-search"/></svg>
+                <input
+                    type="text"
+                    name="q"
+                    value="{{ query }}"
+                    placeholder="Buscar por región, comuna o ID..."
+                    class="filter-input"
+                    autocomplete="off"
+                    aria-label="Término de búsqueda"
+                >
+            </div>
+
+            <button type="submit" class="btn btn--primary btn--filter">
+                <svg class="icon"><use href="#i-search"/></svg>
+                <span>Filtrar</span>
+            </button>
+
+            {% if query %}
+            <a href="{% url 'listar_ubicaciones' %}" class="btn btn--ghost btn--clear" title="Limpiar filtro de búsqueda">
+                <svg class="icon"><use href="#i-x"/></svg>
+                <span>Limpiar</span>
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    {% if ubicaciones %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col" class="c-id">ID</th>
+                    <th scope="col">Región</th>
+                    <th scope="col">Comuna</th>
+                    <th scope="col" class="c-actions">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ubicacion in ubicaciones %}
+                <tr>
+                    <td class="c-id"><span class="id-chip">#{{ ubicacion.id|stringformat:"03d" }}</span></td>
+                    <td class="c-region"><span class="region">{{ ubicacion.region }}</span></td>
+                    <td class="c-comuna">
+                        <a href="{% url 'detalle_ubicacion' ubicacion.id %}" style="color: inherit; text-decoration: none; font-weight: 700;">
+                            {{ ubicacion.comuna }}
+                        </a>
+                    </td>
+                    <td class="c-actions">
+                        <div class="actions">
+                            <!-- Consultar Detalle (guarda en request.session['ultima_ubicacion']) -->
+                            <a href="{% url 'detalle_ubicacion' ubicacion.id %}" class="btn-action"
+                               title="Ver ficha y centros de acopio" aria-label="Ver {{ ubicacion.comuna }}">
+                                <svg class="icon icon--sm"><use href="#i-map-pin"/></svg>
+                                <span>Detalle</span>
+                            </a>
+
+                            {% if es_gestor %}
+                            <!-- Editar este registro (Solo Coordinador y Administrador) -->
+                            <a href="{% url 'editar_ubicacion' ubicacion.id %}" class="btn-action"
+                               title="Editar ubicación" aria-label="Editar {{ ubicacion.comuna }}">
+                                <svg class="icon icon--sm"><use href="#i-pencil"/></svg>
+                                <span>Editar</span>
+                            </a>
+
+                            <!-- Eliminar por POST con csrf_token y confirmación previa -->
+                            <form method="POST" action="{% url 'eliminar_ubicacion' ubicacion.id %}"
+                                  onsubmit="return confirm('¿Eliminar la ubicación {{ ubicacion.comuna|escapejs }}, {{ ubicacion.region|escapejs }}? Esta acción verificará que no existan centros de acopio protegidos.');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-action btn-action--danger"
+                                        title="Eliminar ubicación" aria-label="Eliminar {{ ubicacion.comuna }}">
+                                    <svg class="icon icon--sm"><use href="#i-trash"/></svg>
+                                    <span>Eliminar</span>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--line-soft);background:var(--surface-alt);font-size:13.5px;">
+        <span>Página <strong>{{ page_obj.number }}</strong> de <strong>{{ page_obj.paginator.num_pages }}</strong></span>
+        <div style="display:flex;gap:8px;">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}&q={{ query }}&criterio={{ criterio }}" class="btn-action">Anterior</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}&q={{ query }}&criterio={{ criterio }}" class="btn-action">Siguiente</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+        {% if query %}
+        <div class="empty empty--search">
+            <span class="empty__icon"><svg class="icon icon--lg"><use href="#i-search"/></svg></span>
+            <h3>Sin resultados de búsqueda</h3>
+            <p>No se encontraron ubicaciones que coincidan con la búsqueda "<strong>{{ query }}</strong>"
+                {% if criterio == 'id' %}(en campo ID){% elif criterio == 'region' %}(en campo Región){% elif criterio == 'comuna' %}(en campo Comuna){% endif %}.
+            </p>
+            <a href="{% url 'listar_ubicaciones' %}" class="btn btn--ghost">
+                <svg class="icon"><use href="#i-x"/></svg>
+                Restablecer listado completo
+            </a>
+        </div>
+        {% else %}
+        <div class="empty">
+            <span class="empty__icon"><svg class="icon icon--lg"><use href="#i-map"/></svg></span>
+            <h3>Aún no hay ubicaciones registradas</h3>
+            <p>Registra la primera región y comuna para comenzar a asignar centros de acopio y coordinar la cobertura territorial.</p>
+            {% if es_gestor %}
+            <a href="{% url 'crear_ubicacion' %}" class="btn btn--primary">
+                <svg class="icon"><use href="#i-plus"/></svg>
+                Registrar primera ubicación
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    {% endif %}
+</section>
+{% endblock %}

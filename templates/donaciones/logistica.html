@@ -1,0 +1,174 @@
+{% extends 'ubicaciones/base.html' %}
+
+{% block titulo %}Logística y Despacho de Donaciones{% endblock %}
+
+{% block contenido %}
+<!-- Ruta de navegación -->
+<nav class="breadcrumb" aria-label="Ruta">
+    <span>Operaciones</span>
+    <svg class="icon icon--sm"><use href="#i-chevron-right"/></svg>
+    <span aria-current="page">Logística y Despacho</span>
+</nav>
+
+<!-- Cabecera de la sección -->
+<section class="page-head">
+    <div class="page-head__title">
+        <span class="icon-tile"><svg class="icon icon--lg"><use href="#i-map"/></svg></span>
+        <div>
+            <h1>Logística y Despacho de Donaciones</h1>
+            <p>Control de rutas, centros de acopio operativos y trazabilidad de entregas (ODS 11 y ODS 13)</p>
+        </div>
+    </div>
+    <span class="badge">Rol Activo: {{ rol_activo|default:"TRANSPORTISTA" }}</span>
+</section>
+
+<!-- Mensajes del sistema -->
+{% if messages %}
+<div class="alerts">
+    {% for mensaje in messages %}
+    <div class="alert {% if 'error' in mensaje.tags or 'warning' in mensaje.tags %}alert--error{% else %}alert--success{% endif %}" role="status">
+        {% if 'error' in mensaje.tags or 'warning' in mensaje.tags %}
+            <svg class="icon"><use href="#i-triangle-alert"/></svg>
+        {% else %}
+            <svg class="icon"><use href="#i-circle-check"/></svg>
+        {% endif %}
+        <span>{{ mensaje }}</span>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Panel 1: Centros de Acopio Operativos en Ruta -->
+<section class="panel" style="margin-bottom: 24px;">
+    <header class="panel__head">
+        <h2>Centros de Acopio Operativos en Ruta</h2>
+        <span class="badge">{{ centros_operativos|length }} punto{{ centros_operativos|length|pluralize:"s" }} habilitado{{ centros_operativos|length|pluralize:"s" }}</span>
+    </header>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col" class="c-id">ID</th>
+                    <th scope="col">Centro de Acopio</th>
+                    <th scope="col">Dirección y Comuna</th>
+                    <th scope="col">Región</th>
+                    <th scope="col">Capacidad / Estado</th>
+                    <th scope="col" class="c-actions">Ficha</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in centros_operativos %}
+                <tr>
+                    <td class="c-id"><span class="id-chip">#{{ c.id|stringformat:"03d" }}</span></td>
+                    <td><strong>{{ c.nombre }}</strong></td>
+                    <td>{{ c.direccion }} ({{ c.ubicacion.comuna }})</td>
+                    <td class="c-region"><span class="region">{{ c.ubicacion.region }}</span></td>
+                    <td>{{ c.capacidad_maxima_m3 }} m³ · <span class="badge">{{ c.get_estado_display }}</span></td>
+                    <td class="c-actions">
+                        <div class="actions">
+                            <a href="{% url 'detalle_ubicacion' c.ubicacion.id %}" class="btn-action">
+                                <svg class="icon icon--sm"><use href="#i-map-pin"/></svg>
+                                <span>Ver Ruta</span>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align:center; padding: 24px;">No hay centros de acopio operativos registrados actualmente.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Panel 2: Trazabilidad y Despacho de Donaciones -->
+<section class="panel">
+    <header class="panel__head">
+        <h2>Trazabilidad y Despacho de Donaciones</h2>
+        <span class="badge">{{ donaciones_logistica|length }} envío{{ donaciones_logistica|length|pluralize:"s" }}</span>
+    </header>
+
+    <div class="panel__filter">
+        <form method="GET" action="{% url 'panel_logistica' %}" class="filter-form">
+            <div class="filter-select-wrap" style="min-width: 240px;">
+                <select name="estado" class="filter-select" aria-label="Filtrar por estado logístico">
+                    <option value="">Todos los estados logísticos</option>
+                    {% for codigo, etiqueta in estados_choices %}
+                        <option value="{{ codigo }}" {% if estado_filtro == codigo %}selected{% endif %}>{{ etiqueta }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn--primary btn--filter">
+                <svg class="icon"><use href="#i-search"/></svg>
+                <span>Filtrar Estado</span>
+            </button>
+            {% if estado_filtro %}
+            <a href="{% url 'panel_logistica' %}" class="btn btn--ghost btn--clear">
+                <svg class="icon"><use href="#i-x"/></svg>
+                <span>Limpiar</span>
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col" class="c-id">Folio</th>
+                    <th scope="col">Donante</th>
+                    <th scope="col">Catástrofe / Destino</th>
+                    <th scope="col">Tipo y Detalle</th>
+                    <th scope="col">Estado Actual</th>
+                    <th scope="col" class="c-actions">Actualizar Despacho</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in donaciones_logistica %}
+                <tr>
+                    <td class="c-id"><span class="id-chip">#{{ d.id|stringformat:"03d" }}</span></td>
+                    <td>
+                        <strong>{{ d.nombre_donante }}</strong>
+                        <div style="font-size: 12px; color: var(--text-2);">{{ d.correo_donante|default:"Sin correo" }}</div>
+                    </td>
+                    <td>
+                        <a href="{% url 'detalle_y_donar' d.catastrofe.id %}" style="font-weight: 700; color: inherit; text-decoration: none;">
+                            {{ d.catastrofe.titulo }}
+                        </a>
+                        <div style="font-size: 12px; color: var(--text-2);">{{ d.catastrofe.ubicacion }}</div>
+                    </td>
+                    <td>
+                        <span class="id-chip">{{ d.get_tipo_display }}</span>
+                        <span style="margin-left: 6px;">{{ d.detalle_o_monto }}</span>
+                    </td>
+                    <td>
+                        <span class="badge">{{ d.get_estado_display }}</span>
+                    </td>
+                    <td class="c-actions">
+                        <form method="POST" action="{% url 'actualizar_estado_donacion' d.id %}" class="actions" style="justify-content:flex-end;">
+                            {% csrf_token %}
+                            <select name="estado" class="filter-select" style="padding: 6px 10px; font-size: 12.5px; height: 34px;">
+                                {% for codigo, etiqueta in estados_choices %}
+                                    <option value="{{ codigo }}" {% if d.estado == codigo %}selected{% endif %}>{{ etiqueta }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn-action">
+                                <svg class="icon icon--sm"><use href="#i-save"/></svg>
+                                <span>Guardar</span>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align:center; padding: 24px;">No hay donaciones registradas para el filtro seleccionado.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

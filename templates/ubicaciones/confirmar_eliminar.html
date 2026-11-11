@@ -1,0 +1,57 @@
+{% extends 'ubicaciones/base.html' %}
+
+{% block titulo %}Confirmar Eliminación de Ubicación{% endblock %}
+
+{% block contenido %}
+<div class="form-page">
+    <a href="{% url 'listar_ubicaciones' %}" class="back-link">
+        <svg class="icon icon--sm"><use href="#i-arrow-left"/></svg>
+        Volver al listado
+    </a>
+
+    <section class="card">
+        <header class="card__head">
+            <span class="icon-tile" style="background: var(--warn); color: #fff;">
+                <svg class="icon icon--lg"><use href="#i-trash"/></svg>
+            </span>
+            <div>
+                <h1>Confirmar Eliminación</h1>
+                <p>Registro #{{ ubicacion.id|stringformat:"03d" }}: <strong>{{ ubicacion.comuna }}, {{ ubicacion.region }}</strong></p>
+            </div>
+        </header>
+
+        <form method="POST" action="{% url 'eliminar_ubicacion' ubicacion.id %}">
+            {% csrf_token %}
+            <div class="card__body">
+                {% if centros_asociados > 0 or emergencias_asociadas > 0 %}
+                <div class="alert alert--error" role="alert">
+                    <svg class="icon"><use href="#i-triangle-alert"/></svg>
+                    <span>
+                        <strong>Restricción de Integridad Referencial (PROTECT):</strong>
+                        Esta ubicación tiene <strong>{{ centros_asociados }} centro(s) de acopio</strong> y
+                        <strong>{{ emergencias_asociadas }} emergencia(s)</strong> vinculadas. Si intentas eliminarla,
+                        el sistema protegerá los datos y bloqueará la operación.
+                    </span>
+                </div>
+                {% else %}
+                <p style="margin: 0; color: var(--text-2);">
+                    ¿Estás seguro de que deseas eliminar permanentemente la ubicación
+                    <strong>{{ ubicacion.comuna }} ({{ ubicacion.region }})</strong>? Esta acción no se puede deshacer.
+                </p>
+                {% endif %}
+            </div>
+
+            <div class="card__foot">
+                <a href="{% url 'listar_ubicaciones' %}" class="btn btn--ghost">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                    Cancelar
+                </a>
+                <button type="submit" class="btn btn--primary" style="background: var(--warn); border-color: var(--warn-strong);">
+                    <svg class="icon"><use href="#i-trash"/></svg>
+                    Confirmar Eliminación
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

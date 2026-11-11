@@ -1,0 +1,79 @@
+{% extends 'ubicaciones/base.html' %}
+
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+<div class="form-page" style="max-width: 640px;">
+    <a href="{% url 'home' %}" class="back-link">
+        <svg class="icon icon--sm"><use href="#i-arrow-left"/></svg>
+        Volver al mapa de emergencias
+    </a>
+
+    {% if messages %}
+    <div class="alerts">
+        {% for mensaje in messages %}
+        <div class="alert {% if 'error' in mensaje.tags or 'warning' in mensaje.tags %}alert--error{% else %}alert--success{% endif %}" role="status">
+            <span>{{ mensaje }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <section class="card">
+        <header class="card__head">
+            <span class="icon-tile">
+                {% if modo_edicion %}
+                    <svg class="icon icon--lg"><use href="#i-pencil"/></svg>
+                {% else %}
+                    <svg class="icon icon--lg"><use href="#i-plus"/></svg>
+                {% endif %}
+            </span>
+            <div>
+                <h1>{{ titulo }}</h1>
+                <p>Gestión de alertas sísmicas, climáticas y forestales (ODS 11 y ODS 13)</p>
+            </div>
+        </header>
+
+        <form method="POST" novalidate>
+            {% csrf_token %}
+            <div class="card__body">
+                {% if form.non_field_errors %}
+                <div class="alert alert--error" role="alert">
+                    <svg class="icon"><use href="#i-triangle-alert"/></svg>
+                    <span>{{ form.non_field_errors|join:" " }}</span>
+                </div>
+                {% endif %}
+
+                {% for field in form %}
+                <div class="field{% if field.errors %} field--error{% endif %}">
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}{% if field.field.required %}<span class="req" aria-hidden="true">*</span>{% endif %}
+                    </label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <p class="field__hint">{{ field.help_text }}</p>
+                    {% endif %}
+                    {% for error in field.errors %}
+                        <p class="field__error">
+                            <svg class="icon icon--sm"><use href="#i-circle-alert"/></svg>
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="card__foot">
+                <a href="{% url 'home' %}" class="btn btn--ghost">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                    Cancelar
+                </a>
+                <button type="submit" class="btn btn--primary">
+                    <svg class="icon"><use href="#i-save"/></svg>
+                    Guardar Emergencia
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

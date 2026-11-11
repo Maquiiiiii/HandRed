@@ -1,0 +1,134 @@
+{% extends 'ubicaciones/base.html' %}
+
+{% block titulo %}Gestión de Usuarios y Roles{% endblock %}
+
+{% block contenido %}
+<!-- Ruta de navegación -->
+<nav class="breadcrumb" aria-label="Ruta">
+    <span>Administración</span>
+    <svg class="icon icon--sm"><use href="#i-chevron-right"/></svg>
+    <span aria-current="page">Usuarios y Roles Privilegiados</span>
+</nav>
+
+<!-- Cabecera de la sección -->
+<section class="page-head">
+    <div class="page-head__title">
+        <span class="icon-tile"><svg class="icon icon--lg"><use href="#i-life-buoy"/></svg></span>
+        <div>
+            <h1>Gestión de Usuarios y Roles (RBAC)</h1>
+            <p>Exclusivo para Administradores · Asignación de Coordinadores, Transportistas y Administradores</p>
+        </div>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="{% url 'panel_desbloqueo' %}" class="btn btn--primary">
+            <span>Panel de Desbloqueo Antifuerza Bruta</span>
+        </a>
+        <a href="/admin/auth/user/" class="btn btn--ghost">
+            <span>Abrir en Django Admin</span>
+        </a>
+    </div>
+</section>
+
+<!-- Mensajes del sistema -->
+{% if messages %}
+<div class="alerts">
+    {% for mensaje in messages %}
+    <div class="alert {% if 'error' in mensaje.tags or 'warning' in mensaje.tags %}alert--error{% else %}alert--success{% endif %}" role="status">
+        {% if 'error' in mensaje.tags or 'warning' in mensaje.tags %}
+            <svg class="icon"><use href="#i-triangle-alert"/></svg>
+        {% else %}
+            <svg class="icon"><use href="#i-circle-check"/></svg>
+        {% endif %}
+        <span>{{ mensaje }}</span>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px; align-items: start;">
+    <!-- Tarjeta de alta / asignación de rol privilegiado -->
+    <section class="card" style="max-width: 100%; margin: 0;">
+        <header class="card__head">
+            <span class="icon-tile">
+                <svg class="icon icon--lg"><use href="#i-plus"/></svg>
+            </span>
+            <div>
+                <h1>Registrar / Asignar Rol Privilegiado</h1>
+                <p>El registro público (<code>/registro/</code>) asigna únicamente el rol <strong>Donante</strong>. Usa este panel para dar de alta Coordinadores, Transportistas o Administradores.</p>
+            </div>
+        </header>
+
+        <form method="POST" novalidate>
+            {% csrf_token %}
+            <div class="card__body">
+                {% if form.non_field_errors %}
+                <div class="alert alert--error" role="alert">
+                    <svg class="icon"><use href="#i-triangle-alert"/></svg>
+                    <span>{{ form.non_field_errors|join:" " }}</span>
+                </div>
+                {% endif %}
+
+                {% for field in form %}
+                <div class="field{% if field.errors %} field--error{% endif %}">
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}{% if field.field.required %}<span class="req" aria-hidden="true">*</span>{% endif %}
+                    </label>
+                    {{ field }}
+                    {% for error in field.errors %}
+                        <p class="field__error">
+                            <svg class="icon icon--sm"><use href="#i-circle-alert"/></svg>
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="card__foot">
+                <button type="submit" class="btn btn--primary">
+                    <svg class="icon"><use href="#i-save"/></svg>
+                    Guardar Usuario y Rol
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Tabla de cuentas y roles actuales -->
+    <section class="panel">
+        <header class="panel__head">
+            <h2>Directorio de Cuentas y Roles del Sistema</h2>
+            <span class="badge">{{ perfiles_sistema|length }} cuenta{{ perfiles_sistema|length|pluralize:"s" }}</span>
+        </header>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Usuario</th>
+                        <th scope="col">Nombre y Correo</th>
+                        <th scope="col">Rol RBAC</th>
+                        <th scope="col">Organización / Vehículo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in perfiles_sistema %}
+                    <tr>
+                        <td><span class="id-chip">@{{ p.user.username }}</span></td>
+                        <td>
+                            <strong>{{ p.user.first_name }} {{ p.user.last_name }}</strong>
+                            <div style="font-size:12px; color:var(--text-2);">{{ p.user.email }}</div>
+                        </td>
+                        <td><span class="badge">{{ p.get_rol_display }}</span></td>
+                        <td>{{ p.organizacion|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" style="text-align:center; padding: 24px;">No hay perfiles registrados.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

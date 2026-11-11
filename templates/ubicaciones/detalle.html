@@ -1,0 +1,122 @@
+{% extends 'ubicaciones/base.html' %}
+
+{% block titulo %}Detalle de {{ ubicacion.comuna }}{% endblock %}
+
+{% block contenido %}
+<nav class="breadcrumb" aria-label="Ruta">
+    <a href="{% url 'listar_ubicaciones' %}" style="color: inherit; text-decoration: none;">Ubicaciones</a>
+    <svg class="icon icon--sm"><use href="#i-chevron-right"/></svg>
+    <span aria-current="page">{{ ubicacion.comuna }}, {{ ubicacion.region }}</span>
+</nav>
+
+<section class="page-head">
+    <div class="page-head__title">
+        <span class="icon-tile"><svg class="icon icon--lg"><use href="#i-map-pin"/></svg></span>
+        <div>
+            <h1>{{ ubicacion.comuna }} <span class="id-chip" style="font-size:16px;">#{{ ubicacion.id|stringformat:"03d" }}</span></h1>
+            <p>Región: <strong>{{ ubicacion.region }}</strong> · Cobertura Territorial y Centros de Acopio</p>
+        </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="{% url 'listar_ubicaciones' %}" class="btn btn--ghost">
+            <svg class="icon"><use href="#i-arrow-left"/></svg>
+            Volver al listado
+        </a>
+        {% if es_gestor %}
+        <a href="{% url 'editar_ubicacion' ubicacion.id %}" class="btn btn--primary">
+            <svg class="icon"><use href="#i-pencil"/></svg>
+            Editar Ubicación
+        </a>
+        {% endif %}
+    </div>
+</section>
+
+<div class="alert alert--success" style="margin-bottom: 20px;">
+    <svg class="icon"><use href="#i-circle-check"/></svg>
+    <span>
+        <strong>Sesión Funcional (<code>request.session</code>):</strong> Esta ubicación (<em>{{ ubicacion.comuna }}, {{ ubicacion.region }}</em>) ha quedado registrada en tu sesión del servidor como <strong>"Último centro visualizado"</strong>.
+    </span>
+</div>
+
+<!-- Centros de Acopio asociados a esta Ubicación -->
+<section class="panel" style="margin-bottom: 24px;">
+    <header class="panel__head">
+        <h2>Centros de Acopio en {{ ubicacion.comuna }}</h2>
+        <span class="badge">{{ centros|length }} centro{{ centros|length|pluralize }}</span>
+    </header>
+
+    {% if centros %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre del Centro</th>
+                    <th>Dirección</th>
+                    <th>Capacidad (m³)</th>
+                    <th>Coordinador / Entidad</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for centro in centros %}
+                <tr>
+                    <td><span class="id-chip">#{{ centro.id|stringformat:"02d" }}</span></td>
+                    <td><strong>{{ centro.nombre }}</strong></td>
+                    <td>{{ centro.direccion }}</td>
+                    <td>{{ centro.capacidad_maxima_m3|default:"-" }} m³</td>
+                    <td>{{ centro.coordinador.nombres }} {{ centro.coordinador.apellidos }} ({{ centro.coordinador.username }})</td>
+                    <td><span class="badge">{{ centro.get_estado_display }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty" style="padding: 32px 24px;">
+        <p style="margin: 0;">No hay centros de acopio físicos registrados directamente en esta comuna.</p>
+    </div>
+    {% endif %}
+</section>
+
+<!-- Emergencias / Catástrofes asociadas -->
+<section class="panel">
+    <header class="panel__head">
+        <h2>Emergencias y Campañas en {{ ubicacion.comuna }} / {{ ubicacion.region }}</h2>
+        <span class="badge">{{ emergencias_zona|length }} evento{{ emergencias_zona|length|pluralize }}</span>
+    </header>
+
+    {% if emergencias_zona %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Evento</th>
+                    <th>Tipo</th>
+                    <th>Fecha</th>
+                    <th>Estado</th>
+                    <th class="c-actions">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ev in emergencias_zona %}
+                <tr>
+                    <td><strong>{{ ev.titulo }}</strong></td>
+                    <td>{{ ev.get_tipo_display }}</td>
+                    <td>{{ ev.fecha_ocurrencia }}</td>
+                    <td>{% if ev.activa %}Activa{% else %}Cerrada{% endif %}</td>
+                    <td class="c-actions">
+                        <a href="{% url 'detalle_y_donar' ev.id %}" class="btn-action">Ver Campaña</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty" style="padding: 32px 24px;">
+        <p style="margin: 0;">No se registran emergencias activas en esta zona territorial.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'ubicaciones/base.html' %}
+
+{% block titulo %}Confirmar Eliminación de Emergencia{% endblock %}
+
+{% block contenido %}
+<div class="form-page">
+    <a href="{% url 'detalle_y_donar' catastrofe.id %}" class="back-link">
+        <svg class="icon icon--sm"><use href="#i-arrow-left"/></svg>
+        Volver al detalle de la emergencia
+    </a>
+
+    <section class="card">
+        <header class="card__head">
+            <span class="icon-tile" style="background: var(--warn); color: #fff;">
+                <svg class="icon icon--lg"><use href="#i-trash"/></svg>
+            </span>
+            <div>
+                <h1>Eliminar Emergencia</h1>
+                <p><strong>{{ catastrofe.titulo }}</strong> ({{ catastrofe.ubicacion }})</p>
+            </div>
+        </header>
+
+        <form method="POST" action="{% url 'eliminar_catastrofe' catastrofe.id %}">
+            {% csrf_token %}
+            <div class="card__body">
+                {% if total_donaciones > 0 %}
+                <div class="alert alert--error" role="alert">
+                    <svg class="icon"><use href="#i-triangle-alert"/></svg>
+                    <span>
+                        <strong>Protección de Integridad Referencial (PROTECT):</strong>
+                        Esta emergencia registra <strong>{{ total_donaciones }} donación(es)</strong>.
+                        El motor relacional impedirá su eliminación para resguardar la trazabilidad contable y humanitaria.
+                    </span>
+                </div>
+                {% else %}
+                <p style="margin: 0; color: var(--text-2);">
+                    ¿Estás seguro de que deseas eliminar permanentemente la alerta
+                    <strong>"{{ catastrofe.titulo }}"</strong>? Esta acción no se puede deshacer.
+                </p>
+                {% endif %}
+            </div>
+
+            <div class="card__foot">
+                <a href="{% url 'detalle_y_donar' catastrofe.id %}" class="btn btn--ghost">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                    Cancelar
+                </a>
+                <button type="submit" class="btn btn--primary" style="background: var(--warn); border-color: var(--warn-strong);">
+                    <svg class="icon"><use href="#i-trash"/></svg>
+                    Confirmar Eliminación
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

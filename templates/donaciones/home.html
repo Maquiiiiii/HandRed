@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HandRed | Red Solidaria ante Catástrofes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --primary-dark: #0f172a;
+            --accent: #f97316;
+            --accent-hover: #ea580c;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --danger: #ef4444;
+            --success: #10b981;
+            
+            /* Color Oficial ODS 17 de las Naciones Unidas */
+            --ods-17: #19486A;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg);
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: var(--text-main);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* 1. Barra de Navegación Superior (3 Zonas: Branding, Buscador, Accesos) */
+        .navbar-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+            box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.03);
+        }
+        .navbar-container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0.85rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5rem;
+        }
+
+        /* Zona Izquierda: Branding */
+        .brand {
+            text-decoration: none;
+            color: var(--primary);
+            font-weight: 800;
+            font-size: 1.35rem;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            letter-spacing: -0.02em;
+            flex-shrink: 0;
+        }
+        .brand span {
+            background: linear-gradient(135deg, var(--primary) 0%, #2563eb 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Zona Central: Buscador Integrado */
+        .search-wrapper {
+            flex: 1;
+            max-width: 540px;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            pointer-events: none;
+            transition: transform 0.2s ease;
+        }
+        .search-input {
+            width: 100%;
+            background: #f1f5f9;
+            border: 1px solid transparent;
+            border-radius: 9999px;
+            padding: 0.65rem 1rem 0.65rem 2.75rem;
+            font-size: 0.88rem;
+            font-family: inherit;
+            color: var(--text-main);
+            transition: all 0.2s ease;
+        }
+        .search-input::placeholder {
+            color: #94a3b8;
+            font-size: 0.85rem;
+        }
+        .search-input:focus {
+            outline: none;
+            background: #ffffff;
+            border-color: #93c5fd;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+
+        /* Zona Derecha: Navegación y Acceso */
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            flex-shrink: 0;
+        }
+        .nav-link {
+            text-decoration: none;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 0.4rem 0.6rem;
+            border-radius: 0.5rem;
+            transition: all 0.2s ease;
+        }
+        .nav-link:hover {
+            color: var(--primary);
+            background: rgba(241, 245, 249, 0.8);
+        }
+
+        .btn-auth {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            text-decoration: none;
+            background: #ffffff;
+            color: var(--primary);
+            border: 1px solid var(--border);
+            padding: 0.55rem 1.1rem;
+            border-radius: 9999px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+        .btn-auth:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            color: var(--primary-light);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+            transform: translateY(-1px);
+        }
+        .user-profile-menu {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .user-name-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--primary);
+            background: #eff6ff;
+            padding: 0.4rem 0.8rem;
+            border-radius: 9999px;
+            border: 1px solid #dbeafe;
+        }
+        .btn-auth-secondary {
+            padding: 0.45rem 0.85rem;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+        .btn-auth-secondary:hover {
+            color: var(--danger);
+            border-color: #fca5a5;
+            background: #fef2f2;
+        }
+
+        /* Responsive Mobile */
+        @media(max-width: 768px) {
+            .navbar-container {
+                flex-wrap: wrap;
+                padding: 0.75rem 1rem;
+                gap: 0.75rem;
+            }
+            .search-wrapper {
+                order: 3;
+                max-width: 100%;
+                width: 100%;
+            }
+            .nav-link {
+                font-size: 0.85rem;
+                padding: 0.35rem 0.5rem;
+            }
+            .btn-auth {
+                padding: 0.45rem 0.85rem;
+                font-size: 0.82rem;
+            }
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 2.5rem 1.5rem 4rem 1.5rem;
+        }
+
+        /* 2. Banner Hero Principal */
+        .hero {
+            background: linear-gradient(rgba(15, 23, 42, 0.84), rgba(30, 58, 138, 0.9)),
+                        url('https://images.unsplash.com/photo-1469521669194-babb45599def?auto=format&fit=crop&w=1500&q=80') center/cover;
+            color: white;
+            border-radius: 1.75rem;
+            padding: 4rem 3.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 20px 35px -10px rgba(30, 58, 138, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            padding: 0.4rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+        .hero h1 {
+            font-size: 2.85rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+        }
+        .hero p {
+            font-size: 1.15rem;
+            opacity: 0.95;
+            max-width: 760px;
+            line-height: 1.65;
+        }
+
+        /* 3. Indicador de Estado de Emergencias */
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            padding: 1.1rem 1.75rem;
+            border-radius: 1.25rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 3rem;
+            background: white;
+            box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+            border: 1px solid var(--border);
+        }
+        .indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .indicator-red {
+            background: var(--danger);
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.2);
+            animation: pulse-red 2s infinite;
+        }
+        .indicator-green {
+            background: var(--success);
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+        }
+        @keyframes pulse-red {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* 4. Encabezados de Sección */
+        .section-header {
+            margin-bottom: 2rem;
+        }
+        .section-pretitle {
+            color: var(--accent);
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            margin-bottom: 0.35rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .section-header h2 {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary-dark);
+            letter-spacing: -0.02em;
+        }
+        .section-header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+            margin-top: 0.4rem;
+            max-width: 720px;
+        }
+
+        /* 5. ZONAS AFECTADAS (La urgencia inmediata / Llamado a la acción) */
+        .zones-section {
+            margin-bottom: 4.5rem;
+        }
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 2rem;
+        }
+        @media(max-width: 768px) {
+            .cards-grid { grid-template-columns: 1fr; }
+            .hero { padding: 2.5rem 1.75rem; }
+            .hero h1 { font-size: 2.1rem; }
+        }
+        .card {
+            background: var(--surface);
+            border-radius: 1.5rem;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 30px -10px rgba(15, 23, 42, 0.1);
+            border-color: #cbd5e1;
+        }
+        .card-img-wrapper {
+            position: relative;
+            height: 220px;
+            width: 100%;
+            background: #e2e8f0;
+        }
+        .card-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .card-tag {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+            color: white;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 0.4rem 0.85rem;
+            border-radius: 0.6rem;
+            letter-spacing: 0.03em;
+        }
+        .card-status-pill {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 0.35rem 0.75rem;
+            border-radius: 9999px;
+            backdrop-filter: blur(8px);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .status-pill-active {
+            background: rgba(239, 68, 68, 0.9);
+            color: white;
+        }
+        .status-pill-closed {
+            background: rgba(100, 116, 139, 0.9);
+            color: white;
+        }
+        .card-body {
+            padding: 1.75rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            flex-grow: 1;
+        }
+        .card h3 {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--primary-dark);
+            margin-bottom: 0.4rem;
+            line-height: 1.3;
+        }
+        .card-location {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            color: var(--primary-light);
+            font-size: 0.92rem;
+            margin-bottom: 0.9rem;
+            font-weight: 700;
+        }
+        .card-desc {
+            color: #475569;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 1.75rem;
+        }
+        .btn-donate {
+            background: var(--accent);
+            color: white;
+            text-decoration: none;
+            font-weight: 700;
+            padding: 0.95rem;
+            border-radius: 0.85rem;
+            text-align: center;
+            display: block;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(249, 115, 22, 0.25);
+        }
+        .btn-donate:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 15px rgba(249, 115, 22, 0.35);
+        }
+
+        /* 6. ORDEN NARRATIVO 2: METODOLOGÍA "¿CÓMO SE CANALIZA TU AYUDA?" */
+        .methodology-section {
+            margin-bottom: 5rem;
+            scroll-margin-top: 5rem;
+        }
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.75rem;
+        }
+        .step-card {
+            background: var(--surface);
+            border-radius: 1.5rem;
+            border: 1px solid var(--border);
+            padding: 2.25rem 2rem;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.03);
+            position: relative;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .step-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.08);
+        }
+        .step-number {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: #eff6ff;
+            color: var(--primary);
+            font-size: 1.25rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.25rem;
+            border: 1px solid #dbeafe;
+        }
+        .step-card h4 {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--primary-dark);
+            margin-bottom: 0.5rem;
+        }
+        .step-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* 7. ORDEN NARRATIVO 3: COMPROMISO GLOBAL CON LOS ODS */
+        .ods-section {
+            margin-bottom: 5rem;
+            background: linear-gradient(180deg, rgba(255,255,255,0.7) 0%, rgba(241,245,249,0.9) 100%);
+            border-radius: 2rem;
+            padding: 3.5rem 2.5rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.05);
+        }
+        @media(max-width: 768px) {
+            .ods-section { padding: 2rem 1.25rem; }
+        }
+        .ods-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            justify-content: center;
+            gap: 1.75rem;
+        }
+        .session-banner {
+            background: #0f172a;
+            color: #cbd5e1;
+            border-bottom: 1px solid #1e293b;
+            font-size: 0.82rem;
+            padding: 0.65rem 1.5rem;
+        }
+        .session-banner-inner {
+            max-width: 1300px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .session-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid #334155;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            color: #e2e8f0;
+        }
+        .session-item strong { color: #38bdf8; }
+        .session-item a { color: #7dd3fc; text-decoration: underline; }
+        .flash-alerts {
+            display: grid;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+        .flash-alert {
+            padding: 0.95rem 1.25rem;
+            border-radius: 1rem;
+            font-size: 0.92rem;
+            font-weight: 600;
+            border: 1px solid #a7f3d0;
+            background: #ecfdf5;
+            color: #065f46;
+        }
+        .flash-alert.is-error {
+            background: #fef2f2;
+            color: #991b1b;
+            border-color: #fecaca;
+        }
+        .ods-card {
+            background: var(--surface);
+            border-radius: 1.25rem;
+            border: 1px solid var(--border);
+            padding: 1.75rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: all 0.25s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+            user-select: none;
+        }
+        .ods-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: var(--ods-color, var(--primary));
+            transition: height 0.2s ease;
+        }
+        .ods-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 16px 28px -6px rgba(15, 23, 42, 0.09);
+            border-color: #cbd5e1;
+        }
+        .ods-card:hover::before {
+            height: 7px;
+        }
+        .ods-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+        }
+        .ods-badge {
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 0.35rem 0.8rem;
+            border-radius: 9999px;
+            letter-spacing: 0.05em;
+            background: var(--ods-color, var(--primary));
+        }
+        .ods-icon-bubble {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: color-mix(in srgb, var(--ods-color, #1e3a8a) 12%, transparent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+        }
+        .ods-card:hover .ods-icon-bubble {
+            transform: scale(1.1);
+        }
+        .ods-card-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--primary-dark);
+            margin-bottom: 0.75rem;
+            line-height: 1.3;
+        }
+        .ods-card-desc {
+            font-size: 0.92rem;
+            color: #475569;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+            flex-grow: 1;
+        }
+        .ods-card-footer {
+            border-top: 1px dashed var(--border);
+            padding-top: 1.1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .ods-metric-pill {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--ods-color, var(--primary));
+            background: color-mix(in srgb, var(--ods-color, #1e3a8a) 10%, transparent);
+            padding: 0.3rem 0.7rem;
+            border-radius: 6px;
+            max-width: 190px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .btn-view-ods {
+            background: transparent;
+            border: none;
+            color: var(--primary-light);
+            font-weight: 700;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.4rem 0.6rem;
+            border-radius: 6px;
+            pointer-events: none;
+        }
+        .ods-card:hover .btn-view-ods {
+            color: var(--primary);
+        }
+
+        /* 8. VENTANA FLOTANTE CON <dialog> NATIVO HTML5 */
+        dialog.ods-dialog {
+            border: none;
+            padding: 0;
+            background: transparent;
+            width: calc(100% - 2rem);
+            max-width: 580px;
+            margin: auto;
+            border-radius: 1.75rem;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+        }
+        dialog.ods-dialog::backdrop {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        dialog.ods-dialog[open] {
+            animation: dialog-appear 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes dialog-appear {
+            from {
+                opacity: 0;
+                transform: scale(0.92) translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        .modal-card {
+            background: white;
+            border-radius: 1.75rem;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        .modal-header {
+            padding: 2rem 2rem 1.75rem 2rem;
+            color: white;
+            background: var(--modal-color, var(--primary));
+            position: relative;
+        }
+        .modal-close-btn {
+            position: absolute;
+            top: 1.25rem;
+            right: 1.25rem;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .modal-close-btn:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+        .modal-header-top {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin-bottom: 0.75rem;
+        }
+        .modal-icon-wrapper {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-tag {
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            background: rgba(255, 255, 255, 0.25);
+            padding: 0.3rem 0.75rem;
+            border-radius: 9999px;
+        }
+        .modal-header h3 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+        .modal-body {
+            padding: 2rem;
+        }
+        .modal-block {
+            margin-bottom: 1.5rem;
+        }
+        .modal-block:last-child {
+            margin-bottom: 0;
+        }
+        .modal-block-label {
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+        }
+        .modal-block p {
+            font-size: 1rem;
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+        .modal-metric-card {
+            background: #f8fafc;
+            border-left: 4px solid var(--modal-color, var(--primary));
+            padding: 1rem 1.25rem;
+            border-radius: 0 1rem 1rem 0;
+            margin-top: 0.5rem;
+        }
+        .modal-metric-value {
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: var(--modal-color, var(--primary));
+        }
+        .modal-footer {
+            padding: 1.25rem 2rem;
+            background: #f8fafc;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+        }
+        .modal-btn-close {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.7rem 1.5rem;
+            border-radius: 0.65rem;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .modal-btn-close:hover {
+            background: var(--primary-light);
+        }
+
+        /* 9. Footer Institucional */
+        .relief-footer {
+            border-top: 1px solid var(--border);
+            background: white;
+            padding: 3.5rem 2rem 2.5rem 2rem;
+        }
+        .footer-inner {
+            max-width: 1300px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 2rem;
+        }
+        .footer-brand h4 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .footer-brand p {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+        }
+        .footer-ods-statement {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            max-width: 480px;
+            line-height: 1.5;
+        }
+        .footer-copy {
+            width: 100%;
+            border-top: 1px solid var(--border);
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            text-align: center;
+            font-size: 0.82rem;
+            color: #94a3b8;
+        }
+
+        /* Lucide Icon Styles */
+        .lucide-icon {
+            width: 18px !important;
+            height: 18px !important;
+            min-width: 18px !important;
+            min-height: 18px !important;
+            max-width: 18px !important;
+            max-height: 18px !important;
+            object-fit: contain !important;
+            display: inline-block !important;
+            vertical-align: middle !important;
+            flex-shrink: 0 !important;
+        }
+        .ods-icon-bubble .lucide-icon {
+            width: 22px !important;
+            height: 22px !important;
+            min-width: 22px !important;
+            min-height: 22px !important;
+        }
+        .modal-icon-wrapper .lucide-icon {
+            width: 26px !important;
+            height: 26px !important;
+            min-width: 26px !important;
+            min-height: 26px !important;
+            filter: brightness(0) invert(1);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. Barra de Navegación Superior -->
+    <header class="navbar-header">
+        <div class="navbar-container">
+            <!-- Zona Izquierda: Branding -->
+            <a href="{% url 'home' %}" class="brand" aria-label="HandRed Inicio">
+                <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/globe.svg" width="20" height="20" alt="HandRed Globe">
+                <span>HandRed</span>
+            </a>
+
+            <!-- Zona Central: Barra de Búsqueda Integrada -->
+            <div class="search-wrapper">
+                <img class="lucide-icon search-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/search.svg" width="18" height="18" alt="Buscar">
+                <input type="search"
+                       id="searchInput"
+                       class="search-input"
+                       placeholder="Buscar por región, comuna o tipo de emergencia (ej. Biobío, Terremoto)..."
+                       aria-label="Buscar emergencias">
+            </div>
+
+            <!-- Zona Derecha: Navegación y Acceso -->
+            <nav class="nav-right">
+                <a href="#metodologia" class="nav-link">Acerca de</a>
+                {% if is_auth or request.session.is_auth %}
+                    <a href="{% url 'listar_ubicaciones' %}" class="nav-link">Ubicaciones y Acopio</a>
+                    {% if es_logistica %}
+                        <a href="{% url 'panel_logistica' %}" class="nav-link">Logística</a>
+                    {% endif %}
+                    {% if es_gestor %}
+                        <a href="{% url 'crear_catastrofe' %}" class="nav-link" style="color: var(--accent);">+ Emergencia</a>
+                    {% endif %}
+                    {% if es_admin %}
+                        <a href="{% url 'gestionar_usuarios_roles' %}" class="nav-link">Usuarios</a>
+                        <a href="{% url 'panel_desbloqueo' %}" class="nav-link">Desbloqueo</a>
+                        <a href="/admin/" class="nav-link">Admin</a>
+                    {% endif %}
+                    <div class="user-profile-menu">
+                        <span class="user-name-badge">
+                            <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/user.svg" width="16" height="16" alt="Usuario">
+                            {{ user|default:'Usuario' }} · {{ rol_activo|default:perfil }}
+                        </span>
+                        <form method="POST" action="{% url 'logout' %}" style="margin: 0; display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-auth btn-auth-secondary" title="Cerrar Sesión" style="cursor: pointer; font-family: inherit;">
+                                <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/log-out.svg" width="16" height="16" alt="Salir">
+                                <span>Salir</span>
+                            </button>
+                        </form>
+                    </div>
+                {% else %}
+                    <a href="{% url 'registro' %}" class="nav-link" style="color: var(--primary); font-weight: 700;">Registrarse</a>
+                    <a href="{% url 'login' %}" class="btn-auth">
+                        <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/log-in.svg" width="16" height="16" alt="Acceder">
+                        <span>Iniciar Sesión</span>
+                    </a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        {% if messages %}
+        <div class="flash-alerts">
+            {% for message in messages %}
+            <div class="flash-alert {% if 'error' in message.tags or 'warning' in message.tags %}is-error{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <!-- Banner Hero -->
+        <header class="hero">
+            <div class="hero-pill">
+                <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/shield-check.svg" width="18" height="18" alt="shield-check" style="filter: brightness(0) invert(1);">
+                Respuesta Comunitaria Inmediata
+            </div>
+            <h1>Canal Central de Donaciones Humanitarias</h1>
+            <p>Monitoreo activo, trazabilidad de acopio y recepción transparente de aportes en tiempo real para zonas damnificadas por eventos catastróficos.</p>
+        </header>
+
+        <!-- Barra de Estado de Emergencias -->
+        <div class="status-badge">
+            <span class="indicator {% if total_activas > 0 %}indicator-red{% else %}indicator-green{% endif %}"></span>
+            {% if total_activas > 0 %}
+                <span><strong>Alerta Activa:</strong> Hay {{ total_activas }} evento(s) en curso que requieren víveres, abrigo o aportes urgentes.</span>
+            {% else %}
+                <span><strong>Todo en calma:</strong> No hay emergencias críticas reportadas actualmente en el territorio.</span>
+            {% endif %}
+        </div>
+
+        <!-- 1. ZONAS AFECTADAS (La urgencia inmediata / Llamado a la acción) -->
+        <section class="zones-section">
+            <div class="section-header">
+                <div class="section-pretitle">
+                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/map-pin.svg" width="18" height="18" alt="map-pin">
+                    Prioridad Territorial
+                </div>
+                <h2>Zonas Afectadas y Alertas Vigentes</h2>
+                <p>Explora cada foco de emergencia, conoce las necesidades del sector y canaliza tu donación directamente a los damnificados.</p>
+            </div>
+
+            <div class="cards-grid" id="cardsGrid">
+                {% for c in catastrofes %}
+                    <article class="card">
+                        <div class="card-img-wrapper">
+                            <span class="card-tag">{{ c.get_tipo_display }}</span>
+                            {% if c.activa %}
+                                <span class="card-status-pill status-pill-active">
+                                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/circle-alert.svg" width="14" height="14" alt="circle-alert" style="filter: brightness(0) invert(1);">
+                                    Activa
+                                </span>
+                            {% else %}
+                                <span class="card-status-pill status-pill-closed">
+                                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/circle-check.svg" width="14" height="14" alt="circle-check" style="filter: brightness(0) invert(1);">
+                                    Finalizada
+                                </span>
+                            {% endif %}
+                            <img class="card-img" src="{{ c.imagen_url }}" alt="{{ c.titulo }}">
+                        </div>
+                        <div class="card-body">
+                            <div>
+                                <h3>{{ c.titulo }}</h3>
+                                <p class="card-location">
+                                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/map-pin.svg" width="18" height="18" alt="map-pin">
+                                    <span>{{ c.ubicacion }}</span>
+                                </p>
+                                <p class="card-desc">{{ c.descripcion|truncatewords:24 }}</p>
+                            </div>
+                            {% if c.activa %}
+                                <a href="{% url 'detalle_y_donar' c.id %}" class="btn-donate">Aportar a esta Causa</a>
+                            {% else %}
+                                <a href="{% url 'detalle_y_donar' c.id %}" class="btn-donate" style="background: #64748b; box-shadow: none;">Ver Historial (Cerrada)</a>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% empty %}
+                    <div style="grid-column: 1 / -1; padding: 3rem; text-align: center; background: white; border-radius: 1.5rem; border: 1px dashed var(--border);">
+                        <p style="color: var(--text-muted); font-size: 1.1rem;">No hay catástrofes registradas actualmente en el sistema.</p>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Aviso interactivo para búsquedas sin coincidencia -->
+            <div id="noResultsNotice" style="display: none; padding: 3rem 2rem; text-align: center; background: white; border-radius: 1.5rem; border: 1px dashed var(--border); margin-top: 1.5rem;">
+                <p style="color: var(--text-muted); font-size: 1.05rem; font-weight: 700;">No se encontraron emergencias que coincidan con tu búsqueda.</p>
+                <p style="color: #94a3b8; font-size: 0.88rem; margin-top: 0.35rem;">Intenta con el nombre de otra comuna, región o tipo de evento (ej. Biobío, Valparaíso, Terremoto).</p>
+            </div>
+        </section>
+
+        <!-- 2. METODOLOGÍA: ¿CÓMO SE CANALIZA TU AYUDA? -->
+        <section class="methodology-section" id="metodologia">
+            <div class="section-header">
+                <div class="section-pretitle">
+                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/shield-check.svg" width="18" height="18" alt="shield-check">
+                    Metodología de Canalización
+                </div>
+                <h2>¿Cómo se canaliza tu ayuda?</h2>
+                <p>Tres etapas coordinadas para garantizar que cada aporte llegue seguro, directo y verificado a las familias que lo necesitan.</p>
+            </div>
+
+            <div class="steps-grid">
+                <div class="step-card">
+                    <div class="step-number">01</div>
+                    <h4>Detección en tiempo real</h4>
+                    <p>Equipos locales, autoridades en terreno y voluntarios reportan las carencias críticas minuto a minuto para activar campañas prioritarias.</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">02</div>
+                    <h4>Compromiso Solidario</h4>
+                    <p>Eliges la catástrofe y el tipo de aporte: alimentos de larga vida, frazadas o transferencias monetarias transparentes para compras locales.</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">03</div>
+                    <h4>Distribución Directa</h4>
+                    <p>Los centros de acopio y transportistas asociados consolidan los envíos y entregan la ayuda sin desvíos directamente a las comunidades.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. COMPROMISO CON LA AGENDA 2030: ODS 11, ODS 13 Y ODS 17 -->
+        <section class="ods-section">
+            <div class="section-header">
+                <div class="section-pretitle">
+                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/globe.svg" width="18" height="18" alt="globe">
+                    Agenda 2030 Naciones Unidas
+                </div>
+                <h2>Compromiso con los ODS 11, 13 y 17</h2>
+                <p>En HandRed articulamos la respuesta humanitaria en torno al <strong>ODS 11 (Ciudades y Comunidades Sostenibles)</strong>, el <strong>ODS 13 (Acción por el Clima)</strong> y el <strong>ODS 17 (Alianzas para Lograr los Objetivos)</strong>, conectando a ciudadanos donantes, centros de acopio regionales y transporte logístico ante catástrofes.</p>
+            </div>
+
+            <div class="ods-grid">
+                <!-- ODS 11 -->
+                <div class="ods-card" style="--ods-color: #FD9D24;"
+                     tabindex="0"
+                     role="button"
+                     aria-haspopup="dialog"
+                     data-ods="11"
+                     data-title="Ciudades y Comunidades Sostenibles"
+                     data-color="#FD9D24"
+                     data-icon="building-2"
+                     data-metric="Meta 11.5: Reducción de pérdidas y afectación en desastres"
+                     data-desc="Fortalecemos la resiliencia territorial mediante una red descentralizada de centros de acopio comunales y respuesta rápida en barrios afectados."
+                     data-action="Mapeo de cobertura por Región y Comuna para proteger a las poblaciones vulnerables frente a terremotos, inundaciones e incendios.">
+                    <div>
+                        <div class="ods-card-top">
+                            <span class="ods-badge">ODS 11</span>
+                            <div class="ods-icon-bubble">
+                                <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/building-2.svg" width="22" height="22" alt="building-2">
+                            </div>
+                        </div>
+                        <h3 class="ods-card-title">Ciudades y Comunidades Sostenibles</h3>
+                        <p class="ods-card-desc">Fortalecemos la resiliencia urbana y comunal con centros de acopio estratégicamente distribuidos en las 16 regiones.</p>
+                    </div>
+                    <div class="ods-card-footer">
+                        <span class="ods-metric-pill">Resiliencia urbana</span>
+                        <span class="btn-view-ods">Ver impacto <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/arrow-right.svg" width="14" height="14" alt="arrow-right"></span>
+                    </div>
+                </div>
+
+                <!-- ODS 13 -->
+                <div class="ods-card" style="--ods-color: #3F7E44;"
+                     tabindex="0"
+                     role="button"
+                     aria-haspopup="dialog"
+                     data-ods="13"
+                     data-title="Acción por el Clima"
+                     data-color="#3F7E44"
+                     data-icon="flame"
+                     data-metric="Meta 13.1: Capacidad de adaptación ante riesgos climáticos"
+                     data-desc="Monitoreo y canalización inmediata de suministros ante eventos climáticos extremos como incendios forestales e inundaciones."
+                     data-action="Activación temprana de alertas y trazabilidad de donaciones de emergencia para mitigar el impacto climático en comunidades locales.">
+                    <div>
+                        <div class="ods-card-top">
+                            <span class="ods-badge">ODS 13</span>
+                            <div class="ods-icon-bubble">
+                                <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/flame.svg" width="22" height="22" alt="flame">
+                            </div>
+                        </div>
+                        <h3 class="ods-card-title">Acción por el Clima</h3>
+                        <p class="ods-card-desc">Fortalecemos la capacidad de adaptación y respuesta rápida frente a desastres hidrometeorológicos e incendios forestales.</p>
+                    </div>
+                    <div class="ods-card-footer">
+                        <span class="ods-metric-pill">Adaptación climática</span>
+                        <span class="btn-view-ods">Ver impacto <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/arrow-right.svg" width="14" height="14" alt="arrow-right"></span>
+                    </div>
+                </div>
+
+                <!-- ODS 17 -->
+                <div class="ods-card" style="--ods-color: var(--ods-17);"
+                     tabindex="0"
+                     role="button"
+                     aria-haspopup="dialog"
+                     data-ods="17"
+                     data-title="Alianzas para Lograr los Objetivos"
+                     data-color="#19486A"
+                     data-icon="handshake"
+                     data-metric="Red tripartita: Donantes, Acopio y Flotas"
+                     data-desc="Creamos una red colaborativa que une a ciudadanos donantes, centros de acopio y empresas de transporte logístico."
+                     data-action="Mecanismo de gobernanza abierta que potencia la cooperación público-privada en tiempos de crisis humanitaria.">
+                    <div>
+                        <div class="ods-card-top">
+                            <span class="ods-badge">ODS 17</span>
+                            <div class="ods-icon-bubble">
+                                <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/handshake.svg" width="22" height="22" alt="handshake">
+                            </div>
+                        </div>
+                        <h3 class="ods-card-title">Alianzas para Lograr los Objetivos</h3>
+                        <p class="ods-card-desc">Creamos una red colaborativa que une a ciudadanos donantes, centros de acopio y empresas de transporte logístico.</p>
+                    </div>
+                    <div class="ods-card-footer">
+                        <span class="ods-metric-pill">Red colaborativa</span>
+                        <span class="btn-view-ods">Ver impacto <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/arrow-right.svg" width="14" height="14" alt="arrow-right"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 8. ÚNICO MODAL REUTILIZABLE CON ELEMENTO <dialog> NATIVO HTML5 -->
+    <dialog id="odsDialog" class="ods-dialog" aria-labelledby="modalTitle">
+        <div class="modal-card">
+            <header class="modal-header" id="modalHeader">
+                <button type="button" class="modal-close-btn" id="modalCloseBtn" aria-label="Cerrar modal">
+                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/x.svg" width="18" height="18" alt="x" style="filter: brightness(0) invert(1);">
+                </button>
+                <div class="modal-header-top">
+                    <div class="modal-icon-wrapper">
+                        <img class="lucide-icon" id="modalIcon" src="" alt="Icono ODS">
+                    </div>
+                    <span class="modal-tag" id="modalTag">ODS</span>
+                </div>
+                <h3 id="modalTitle">Título ODS</h3>
+            </header>
+            <div class="modal-body">
+                <div class="modal-block">
+                    <div class="modal-block-label">Aporte en HandRed</div>
+                    <p id="modalDesc">Descripción</p>
+                </div>
+                <div class="modal-block">
+                    <div class="modal-block-label">Métrica de Impacto Verificable</div>
+                    <div class="modal-metric-card">
+                        <div class="modal-metric-value" id="modalMetric">Métrica</div>
+                    </div>
+                </div>
+                <div class="modal-block">
+                    <div class="modal-block-label">Pilar de Acción Operativa</div>
+                    <p id="modalAction" style="color: #475569; font-size: 0.92rem;">Acción</p>
+                </div>
+            </div>
+            <footer class="modal-footer">
+                <button type="button" class="modal-btn-close" id="modalBottomCloseBtn">Entendido</button>
+            </footer>
+        </div>
+    </dialog>
+
+    <!-- 9. Footer Institucional -->
+    <footer class="relief-footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <h4>
+                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/globe.svg" width="20" height="20" alt="globe">
+                    HandRed
+                </h4>
+                <p>Red Solidaria ante Catástrofes y Emergencias Humanitarias</p>
+            </div>
+            <div class="footer-ods-statement">
+                Comprometidos activamente con el ODS 17 de la Agenda 2030 de la ONU (Alianzas para Lograr los Objetivos). Plataforma abierta, colaborativa y transparente.
+            </div>
+        </div>
+        <div class="footer-copy">
+            &copy; 2026 HandRed · Sistema de Coordinación Comunitaria de Emergencias. Todos los derechos reservados.
+        </div>
+    </footer>
+
+    <!-- Scripts: Interactividad de <dialog> y Filtro en Tiempo Real -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. Filtro en tiempo real para Zonas Afectadas ---
+            const searchInput = document.getElementById('searchInput');
+            const cards = document.querySelectorAll('#cardsGrid .card');
+            const noResultsNotice = document.getElementById('noResultsNotice');
+
+            if (searchInput && cards.length > 0) {
+                searchInput.addEventListener('input', () => {
+                    const query = searchInput.value.toLowerCase().trim();
+                    let visibleCount = 0;
+
+                    cards.forEach(card => {
+                        const content = card.textContent.toLowerCase();
+                        if (content.includes(query)) {
+                            card.style.display = 'flex';
+                            visibleCount++;
+                        } else {
+                            card.style.display = 'none';
+                        }
+                    });
+
+                    if (noResultsNotice) {
+                        noResultsNotice.style.display = (visibleCount === 0) ? 'block' : 'none';
+                    }
+                });
+            }
+
+            // --- 2. Modal Interactivo ODS ---
+            const dialog = document.getElementById('odsDialog');
+            const modalHeader = document.getElementById('modalHeader');
+            const modalTag = document.getElementById('modalTag');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalIcon = document.getElementById('modalIcon');
+            const modalDesc = document.getElementById('modalDesc');
+            const modalMetric = document.getElementById('modalMetric');
+            const modalAction = document.getElementById('modalAction');
+            const closeBtn = document.getElementById('modalCloseBtn');
+            const bottomCloseBtn = document.getElementById('modalBottomCloseBtn');
+
+            function openOdsModal(card) {
+                const odsNum = card.dataset.ods;
+                const title = card.dataset.title;
+                const color = card.dataset.color;
+                const icon = card.dataset.icon;
+                const desc = card.dataset.desc;
+                const metric = card.dataset.metric;
+                const action = card.dataset.action;
+
+                dialog.style.setProperty('--modal-color', color);
+                modalTag.textContent = `ODS ${odsNum}`;
+                modalTitle.textContent = title;
+                modalIcon.src = `https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/${icon}.svg`;
+                modalIcon.alt = icon;
+                modalDesc.textContent = desc;
+                modalMetric.textContent = metric;
+                modalAction.textContent = action;
+
+                if (typeof dialog.showModal === 'function') {
+                    dialog.showModal();
+                } else {
+                    dialog.setAttribute('open', '');
+                }
+            }
+
+            function closeOdsModal() {
+                if (typeof dialog.close === 'function') {
+                    dialog.close();
+                } else {
+                    dialog.removeAttribute('open');
+                }
+            }
+
+            document.querySelectorAll('.ods-card').forEach(card => {
+                card.addEventListener('click', () => openOdsModal(card));
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openOdsModal(card);
+                    }
+                });
+            });
+
+            closeBtn.addEventListener('click', closeOdsModal);
+            bottomCloseBtn.addEventListener('click', closeOdsModal);
+
+            dialog.addEventListener('click', (e) => {
+                const rect = dialog.getBoundingClientRect();
+                const isInDialog = (
+                    rect.top <= e.clientY && e.clientY <= rect.top + rect.height &&
+                    rect.left <= e.clientX && e.clientX <= rect.left + rect.width
+                );
+                if (!isInDialog) {
+                    closeOdsModal();
+                }
+            });
+        });
+    </script>
+    <!-- Modal GDPR de Consentimiento de Cookies al Iniciar Sesión -->
+    {% include 'includes/_cookie_modal.html' %}
+</body>
+</html>
