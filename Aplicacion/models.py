@@ -1,14 +1,86 @@
-"""Modelos de usuarios, territorio, emergencias y donaciones"""
+# Create your models here.
 
+from datetime import timedelta
 from decimal import Decimal
 import math
 import re
-from datetime import timedelta
+
+from django.contrib.auth.hashers import check_password, identify_hasher, make_password
+from django.contrib.auth.models import Group, Permission, User
+from django.contrib.contenttypes.models import ContentType
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
-from django.contrib.auth.models import User
-from django.contrib.auth.hashers import make_password, check_password
-from django.core.validators import MinValueValidator, MaxValueValidator, RegexValidator
+
+PERMISOS_POR_ROL = {
+    'ADMINISTRADOR': None,
+    'COORDINADOR': (
+        'view_catastrofe',
+        'add_catastrofe',
+        'change_catastrofe',
+        'view_ubicacion',
+        'add_ubicacion',
+        'change_ubicacion',
+        'ver_ubicacion',
+        'view_centroacopio',
+        'add_centroacopio',
+        'change_centroacopio',
+        'view_donacion',
+        'add_donacion',
+        'change_donacion',
+    ),
+    'TRANSPORTISTA': (
+        'view_catastrofe',
+        'view_ubicacion',
+        'ver_ubicacion',
+        'view_centroacopio',
+        'view_donacion',
+        'change_donacion',
+    ),
+    'DONANTE': (
+        'view_catastrofe',
+        'add_donacion',
+        'view_donacion',
+        'ver_ubicacion',
+    ),
+}
+
+def sincronizar_rol_con_grupo(rol_nombre):
+    nombre = str(rol_nombre or 'DONANTE').strip().upper()
+    if nombre not in PERMISOS_POR_ROL:
+        nombre = 'DONANTE'
+    grupo, _ = Group.objects.get_or_create(name=nombre)
+    tipos_app = ContentType.objects.filter(app_label='Aplicacion')
+    if nombre == 'ADMINISTRADOR':
+        tipos_auth = ContentType.objects.filter(app_label='auth', model__in=('user', 'group'))
+        permisos = Permission.objects.filter(
+            models.Q(content_type__in=tipos_app) | models.Q(content_type__in=tipos_auth)
+        )
+    else:
+        codenames = PERMISOS_POR_ROL[nombre]
+        permisos = Permission.objects.filter(content_type__in=tipos_app, codename__in=codenames)
+    grupo.permissions.set(permisos)
+    return grupo
+
+def sincronizar_usuario_con_grupo(user, rol_nombre=None):
+    if user is None or not getattr(user, 'pk', None):
+        return None
+    if not rol_nombre:
+        if hasattr(user, 'perfil') and user.perfil and user.perfil.rol:
+            rol_nombre = user.perfil.rol
+        elif user.is_superuser:
+            rol_nombre = 'ADMINISTRADOR'
+        elif user.is_staff:
+            rol_nombre = 'COORDINADOR'
+        else:
+            rol_nombre = 'DONANTE'
+    grupo = sincronizar_rol_con_grupo(rol_nombre)
+    user.groups.set([grupo])
+    # Limpiar caché de permisos en memoria para aplicar cambios al instante
+    for attr_cache in ('_perm_cache', '_group_perm_cache', '_user_perm_cache'):
+        if hasattr(user, attr_cache):
+            delattr(user, attr_cache)
+    return grupo
 
 validador_rut = RegexValidator(
     regex=r'^[0-9]{1,2}\.?[0-9]{3}\.?[0-9]{3}-?[0-9kK]{1}$',
@@ -40,7 +112,6 @@ validador_password_ascii = RegexValidator(
 )
 
 def normalizar_telefono_chileno(valor):
-    """Normaliza el teléfono chileno al formato internacional"""
     if not valor:
         return valor
     limpio = re.sub(r'\s+', '', str(valor).strip())
@@ -55,7 +126,6 @@ def normalizar_telefono_chileno(valor):
     return limpio
 
 class Rol(models.Model):
-    """Define los roles del sistema"""
     ROL_CHOICES = [
         ('ADMINISTRADOR', 'Administrador / Superadmin'),
         ('COORDINADOR', 'Coordinador / Gestor de Centro'),
@@ -78,11 +148,14 @@ class Rol(models.Model):
         verbose_name_plural = 'Roles del Sistema'
         ordering = ['nombre']
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        sincronizar_rol_con_grupo(self.nombre)
+
     def __str__(self):
         return self.get_nombre_display()
 
 class Perfil(models.Model):
-    """Guarda el rol, las preferencias y los bloqueos del usuario Django"""
     ROL_PERFIL_CHOICES = [
         ('ADMINISTRADOR', 'Administrador / Superadmin'),
         ('COORDINADOR', 'Coordinador / Gestor de Centro'),
@@ -165,22 +238,26 @@ class Perfil(models.Model):
         if self.telefono:
             self.telefono = normalizar_telefono_chileno(self.telefono)
         super().save(*args, **kwargs)
+        update_fields = kwargs.get('update_fields')
+        if self.user_id and (
+            update_fields is None
+            or 'rol' in update_fields
+            or not self.user.groups.filter(name=self.rol).exists()
+        ):
+            sincronizar_usuario_con_grupo(self.user, self.rol)
 
     def esta_bloqueado_temporalmente(self):
-        """Retorna True si el usuario tiene una sanción temporal vigente"""
         if self.is_banned:
             return False
         return bool(self.bloqueado_hasta and self.bloqueado_hasta > timezone.now())
 
     def segundos_restantes_bloqueo(self):
-        """Retorna los segundos restantes de castigo temporal (0 si expiró)"""
         if not self.esta_bloqueado_temporalmente():
             return 0
         restante = (self.bloqueado_hasta - timezone.now()).total_seconds()
         return max(0, int(math.ceil(restante)))
 
     def tiempo_restante_formateado(self):
-        """Formatea el tiempo restante de bloqueo temporal de manera legible"""
         seg = self.segundos_restantes_bloqueo()
         if seg <= 0:
             return '0 s'
@@ -193,7 +270,6 @@ class Perfil(models.Model):
         return f'{minutos} min'
 
     def obtener_estado_seguridad(self):
-        """Describe el estado actual de bloqueo para el Panel de Desbloqueo"""
         if self.is_banned or not self.user.is_active:
             return 'Baneado Permanentemente'
         if self.esta_bloqueado_temporalmente():
@@ -206,7 +282,6 @@ class Perfil(models.Model):
         return f'{self.user.username} ({self.get_rol_display()})'
 
 class LoginSecurityAudit(models.Model):
-    """Registra intentos fallidos y bloqueos de acceso"""
     ESTADO_CHOICES = [
         ('NORMAL', 'Normal / Sin Bloqueo'),
         ('TEMPORAL_20S', 'Bloqueo Temporal (20 segundos)'),
@@ -269,14 +344,12 @@ class LoginSecurityAudit(models.Model):
         return f'{self.username} - {self.intentos_fallidos} fallos ({self.get_estado_bloqueo_display()})'
 
     def esta_bloqueado_temporalmente(self, ahora=None):
-        """Indica si el usuario se encuentra dentro de una ventana de castigo temporal activa"""
         if self.is_banned or self.estado_bloqueo == 'PERMANENTE':
             return False
         ahora = ahora or timezone.now()
         return bool(self.bloqueado_hasta and self.bloqueado_hasta > ahora)
 
     def segundos_restantes(self, ahora=None):
-        """Calcula los segundos restantes para que expire el bloqueo temporal activo"""
         ahora = ahora or timezone.now()
         if not self.esta_bloqueado_temporalmente(ahora=ahora):
             return 0
@@ -284,12 +357,12 @@ class LoginSecurityAudit(models.Model):
         return max(0, int(math.ceil(delta)))
 
     def tiempo_restante_legible(self, ahora=None):
-        """Devuelve una cadena legible con los minutos/segundos restantes de bloqueo"""
         seg = self.segundos_restantes(ahora=ahora)
         if seg <= 0:
             return '0 segundos'
         if seg < 60:
-            return f"{seg} segundo{'s' if seg != 1 else ''}"
+            sufijo = 's' if seg != 1 else ''
+            return f'{seg} segundo{sufijo}'
         minutos = seg // 60
         segundos = seg % 60
         if segundos > 0:
@@ -297,7 +370,6 @@ class LoginSecurityAudit(models.Model):
         return f'{minutos} min'
 
     def estado_actual_detallado(self, ahora=None):
-        """Describe el bloqueo vigente o los fallos acumulados"""
         ahora = ahora or timezone.now()
         if self.is_banned or self.estado_bloqueo == 'PERMANENTE' or (self.user and not self.user.is_active and self.intentos_fallidos >= 12):
             return 'Baneado Permanentemente'
@@ -308,7 +380,6 @@ class LoginSecurityAudit(models.Model):
         return 'Activo / Normal'
 
     def sincronizar_con_perfil_y_usuario(self):
-        """Sincroniza el estado de auditoría con `Perfil`, `User` y `Usuario`"""
         if self.user:
             perfil, _ = Perfil.objects.get_or_create(
                 user=self.user,
@@ -333,17 +404,29 @@ class LoginSecurityAudit(models.Model):
                 Usuario.objects.filter(username__iexact=self.user.username).update(activo=False)
 
     def registrar_intento_fallido(self, ip_address=None, ahora=None):
-        """Registra un fallo y aplica el bloqueo correspondiente"""
         ahora = ahora or timezone.now()
         self.intentos_fallidos += 1
         self.ultimo_fallo = ahora
         if ip_address:
             self.ip_address = ip_address
 
+        es_ultimo_superadmin = bool(
+            self.user
+            and self.user.is_superuser
+            and self.user.is_active
+            and not User.objects.filter(is_superuser=True, is_active=True).exclude(pk=self.user.pk).exists()
+        )
+
         if self.intentos_fallidos >= 12:
-            self.is_banned = True
-            self.estado_bloqueo = 'PERMANENTE'
-            self.bloqueado_hasta = None
+            if es_ultimo_superadmin:
+                # Protección de Disponibilidad (ISO/IEC 27000): evita DoS permanente sobre el último Superadmin
+                self.is_banned = False
+                self.estado_bloqueo = 'TEMPORAL_30M'
+                self.bloqueado_hasta = ahora + timedelta(minutes=30)
+            else:
+                self.is_banned = True
+                self.estado_bloqueo = 'PERMANENTE'
+                self.bloqueado_hasta = None
         elif self.intentos_fallidos == 9:
             self.estado_bloqueo = 'TEMPORAL_30M'
             self.bloqueado_hasta = ahora + timedelta(minutes=30)
@@ -363,7 +446,6 @@ class LoginSecurityAudit(models.Model):
         return self.intentos_fallidos
 
     def restablecer(self):
-        """Limpia los bloqueos y reactiva al usuario"""
         self.intentos_fallidos = 0
         self.ultimo_fallo = None
         self.bloqueado_hasta = None
@@ -392,7 +474,6 @@ class LoginSecurityAudit(models.Model):
             Usuario.objects.filter(username__iexact=self.username).update(activo=True)
 
 class Usuario(models.Model):
-    """Representa al usuario de dominio y su rol"""
     id = models.AutoField(primary_key=True)
     rol = models.ForeignKey(
         Rol,
@@ -430,24 +511,41 @@ class Usuario(models.Model):
         verbose_name_plural = 'Usuarios Operativos'
         ordering = ['-fecha_registro', 'username']
 
+    @staticmethod
+    def _es_hash_django_valido(valor):
+        if not valor or not isinstance(valor, str):
+            return False
+        try:
+            hasher = identify_hasher(valor)
+            hasher.decode(valor)
+            return True
+        except (ValueError, TypeError, AssertionError, KeyError):
+            return False
+
     def save(self, *args, **kwargs):
         if self.telefono:
             self.telefono = normalizar_telefono_chileno(self.telefono)
+        if self.password_hash and not self._es_hash_django_valido(self.password_hash):
+            self.password_hash = make_password(self.password_hash)
         super().save(*args, **kwargs)
+        if self.rol_id:
+            sincronizar_rol_con_grupo(self.rol.nombre)
+            user_django = User.objects.filter(username__iexact=self.username).first()
+            if user_django is not None:
+                sincronizar_usuario_con_grupo(user_django, self.rol.nombre)
 
     def set_password(self, raw_password):
         self.password_hash = make_password(raw_password)
 
     def verificar_password(self, raw_password):
-        if check_password(raw_password, self.password_hash):
-            return True
-        return self.password_hash == raw_password
+        if not raw_password or not self._es_hash_django_valido(self.password_hash):
+            return False
+        return check_password(raw_password, self.password_hash)
 
     def __str__(self):
         return f'{self.username} ({self.rol.nombre})'
 
 class Ubicacion(models.Model):
-    """Identifica una región y comuna"""
     id = models.AutoField(db_column='id', primary_key=True)
     region = models.CharField(
         db_column='region',
@@ -474,7 +572,6 @@ class Ubicacion(models.Model):
         return f'{self.comuna}, {self.region}'
 
 class CentroAcopio(models.Model):
-    """Asocia un centro de acopio con su ubicación y coordinador"""
     ESTADO_CHOICES = [
         ('OPERATIVO', 'Operativo - Recibiendo Ayuda'),
         ('CAPACIDAD_COMPLETA', 'Capacidad Completa'),
@@ -525,7 +622,6 @@ class CentroAcopio(models.Model):
         return f'{self.nombre} ({self.ubicacion.comuna})'
 
 class Catastrofe(models.Model):
-    """Registra una emergencia y su ubicación territorial"""
     TIPO_CHOICES = [
         ('TERREMOTO', 'Terremoto'),
         ('TSUNAMI', 'Tsunami'),
@@ -566,7 +662,6 @@ class Catastrofe(models.Model):
         return f'{self.titulo} ({self.ubicacion})'
 
 class Donacion(models.Model):
-    """Registra un aporte y su estado de entrega"""
     TIPO_DONACION = [
         ('DINERO', 'Aporte Económico'),
         ('COMIDA', 'Alimentos y Víveres'),

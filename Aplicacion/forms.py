@@ -1,25 +1,23 @@
-"""Formularios y validaciones de HandRed"""
-
 import re
 import unicodedata
 from decimal import Decimal
+
 from django import forms
 from django.contrib.auth.models import User
-from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import RegexValidator
+
 from .models import (
-    Ubicacion,
     Catastrofe,
     Donacion,
     Perfil,
+    Ubicacion,
     Usuario,
-    validador_rut,
-    validador_telefono,
+    normalizar_telefono_chileno,
     validador_nombre_espanol,
     validador_password_ascii,
-    normalizar_telefono_chileno,
+    validador_rut,
+    validador_telefono,
 )
 
 PATRON_TELEFONO_CHILENO = re.compile(r'^(?:\+?56 *)?[2-9](?: *[0-9]){8}$')
@@ -45,20 +43,18 @@ validador_username_ascii = RegexValidator(
 )
 
 def _contiene_caracteres_control_o_invisibles(texto):
-    """Detecta caracteres de control o invisibles"""
     for ch in texto:
-         code = ord(ch)
-         if code < 32 or 127 <= code <= 159:
-             return True
-         if ch in CARACTERES_INVISIBLES_PROHIBIDOS:
-             return True
-         categoria = unicodedata.category(ch)
-         if categoria in ('Cc', 'Cf', 'Cs', 'Co', 'Cn'):
-             return True
+        code = ord(ch)
+        if code < 32 or 127 <= code <= 159:
+            return True
+        if ch in CARACTERES_INVISIBLES_PROHIBIDOS:
+            return True
+        categoria = unicodedata.category(ch)
+        if categoria in ('Cc', 'Cf', 'Cs', 'Co', 'Cn'):
+            return True
     return False
 
 def validar_nombre_espanol_estricto(valor, etiqueta='El nombre'):
-    """Valida nombres con letras del español y espacios simples"""
     if valor is None:
         raise forms.ValidationError(f'{etiqueta} es obligatorio.')
 
@@ -88,11 +84,8 @@ def validar_nombre_espanol_estricto(valor, etiqueta='El nombre'):
 
     return limpio
 
-def validar_y_normalizar_telefono_chileno(valor, obligatorio=False):
-    """Valida y normaliza el teléfono chileno"""
+def validar_y_normalizar_telefono_chileno(valor):
     if valor is None:
-        if obligatorio:
-            raise forms.ValidationError('El número de teléfono es obligatorio.')
         return ''
 
     texto_crudo = str(valor)
@@ -103,8 +96,6 @@ def validar_y_normalizar_telefono_chileno(valor, obligatorio=False):
 
     limpio = texto_crudo.strip(' ')
     if not limpio:
-        if obligatorio:
-            raise forms.ValidationError('El número de teléfono es obligatorio.')
         return ''
 
     for ch in limpio:
@@ -121,8 +112,7 @@ def validar_y_normalizar_telefono_chileno(valor, obligatorio=False):
 
     return normalizar_telefono_chileno(limpio)
 
-def validar_password_ascii_y_complejidad(password, username='', nombres='', apellidos='', email='', user_instance=None):
-    """Valida los caracteres y la complejidad de la contraseña"""
+def validar_password_ascii_y_complejidad(password, username='', nombres='', apellidos='', email=''):
     if not password:
         raise forms.ValidationError('Debe ingresar una contraseña.')
 
@@ -148,7 +138,7 @@ def validar_password_ascii_y_complejidad(password, username='', nombres='', apel
     if len(texto_pwd) < 8:
         raise forms.ValidationError('La contraseña debe tener una longitud mínima de 8 caracteres.')
 
-    usuario_eval = user_instance or User(
+    usuario_eval = User(
         username=username or '',
         first_name=nombres or '',
         last_name=apellidos or '',
@@ -156,10 +146,39 @@ def validar_password_ascii_y_complejidad(password, username='', nombres='', apel
     )
     try:
         validate_password(texto_pwd, user=usuario_eval)
-    except DjangoValidationError as exc:
+    except forms.ValidationError as exc:
         raise forms.ValidationError(list(exc.messages))
 
     return texto_pwd
+
+def _validar_rut_chileno(rut_str):
+    limpio = re.sub(r'[.\-\s]+', '', str(rut_str or '')).upper()
+    if len(limpio) < 2 or not re.fullmatch(r'^[0-9]{7,8}[0-9K]$', limpio):
+        raise forms.ValidationError(
+            'El RUT ingresado no es válido (dígito verificador incorrecto).'
+        )
+
+    cuerpo, dv_ingresado = limpio[:-1], limpio[-1]
+    suma = 0
+    multiplicador = 2
+    for digito in reversed(cuerpo):
+        suma += int(digito) * multiplicador
+        multiplicador = 2 if multiplicador == 7 else multiplicador + 1
+
+    resto = 11 - (suma % 11)
+    if resto == 11:
+        dv_esperado = '0'
+    elif resto == 10:
+        dv_esperado = 'K'
+    else:
+        dv_esperado = str(resto)
+
+    if dv_ingresado != dv_esperado:
+        raise forms.ValidationError(
+            'El RUT ingresado no es válido (dígito verificador incorrecto).'
+        )
+
+    return f'{cuerpo}-{dv_esperado}'
 
 REGIONES_CHILE = [
     ('', 'Seleccione una región...'),
@@ -233,23 +252,22 @@ COMUNAS_POR_REGION = {
 }
 
 def normalizar_region(valor):
-    """Normaliza los nombres de regiones guardados anteriormente"""
     if not valor:
         return valor
-    for clave, etiqueta in REGIONES_CHILE:
+    for clave, _ in REGIONES_CHILE:
         if valor == clave:
             return clave
     limpio = valor.replace('Región de ', '').replace('Región del ', '').replace('Región ', '').strip()
-    for clave, etiqueta in REGIONES_CHILE:
+    for clave, _ in REGIONES_CHILE:
         if clave and (clave in valor or limpio in clave or clave in limpio):
             return clave
     return valor
 
-class FormularioLogin(AuthenticationForm):
-    """Valida las credenciales con el formulario de Django"""
+class FormularioLoginSeguro(forms.Form):
     username = forms.CharField(
         label='Nombre de usuario',
         max_length=150,
+        strip=False,
         widget=forms.TextInput(attrs={
             'id': 'id_username',
             'placeholder': 'Ingresa tu usuario...',
@@ -259,6 +277,7 @@ class FormularioLogin(AuthenticationForm):
     )
     password = forms.CharField(
         label='Contraseña',
+        max_length=128,
         strip=False,
         widget=forms.PasswordInput(attrs={
             'id': 'id_password',
@@ -267,8 +286,30 @@ class FormularioLogin(AuthenticationForm):
         })
     )
 
-class FormularioRegistroDonante(forms.Form):
-    """Formulario de registro público con validaciones estrictas de seguridad"""
+    def clean_username(self):
+        username = self.cleaned_data.get('username', '')
+        if (
+            not username
+            or _contiene_caracteres_control_o_invisibles(username)
+            or '--' in username
+            or '/*' in username
+            or any(c in username for c in ("'", '"', ';'))
+            or not PATRON_USERNAME_SEGURO.fullmatch(username)
+        ):
+            raise forms.ValidationError('Formato de usuario inválido.')
+        return username
+
+    def clean_password(self):
+        password = self.cleaned_data.get('password', '')
+        if not password:
+            raise forms.ValidationError('Debe ingresar una contraseña.')
+        if '\x00' in password or _contiene_caracteres_control_o_invisibles(password):
+            raise forms.ValidationError(
+                'La contraseña contiene caracteres nulos o de control no permitidos.'
+            )
+        return password
+
+class BaseFormularioCuenta(forms.Form):
     username = forms.CharField(
         label='Nombre de usuario',
         max_length=150,
@@ -298,13 +339,6 @@ class FormularioRegistroDonante(forms.Form):
         max_length=150,
         widget=forms.EmailInput(attrs={'placeholder': 'marcela@ejemplo.cl'})
     )
-    rut = forms.CharField(
-        label='RUT',
-        max_length=20,
-        required=False,
-        validators=[validador_rut],
-        widget=forms.TextInput(attrs={'placeholder': '18.234.567-8'})
-    )
     telefono = forms.CharField(
         label='Teléfono de contacto',
         max_length=20,
@@ -318,123 +352,7 @@ class FormularioRegistroDonante(forms.Form):
         min_length=8,
         strip=False,
         validators=[validador_password_ascii],
-        widget=forms.PasswordInput(attrs={'placeholder': 'Mínimo 8 caracteres ASCII seguros'})
-    )
-    password_confirm = forms.CharField(
-        label='Confirmar contraseña',
-        min_length=8,
-        strip=False,
-        validators=[validador_password_ascii],
-        widget=forms.PasswordInput(attrs={'placeholder': 'Repite tu contraseña'})
-    )
-
-    def clean_username(self):
-        raw_username = self.cleaned_data.get('username', '')
-        if _contiene_caracteres_control_o_invisibles(raw_username):
-            raise forms.ValidationError('El nombre de usuario contiene caracteres de control o invisibles no permitidos.')
-        username = raw_username.strip(' ')
-        if not PATRON_USERNAME_SEGURO.fullmatch(username):
-            raise forms.ValidationError(
-                'El nombre de usuario solo puede contener letras ASCII, números, puntos, guiones y guiones bajos.'
-            )
-        if User.objects.filter(username__iexact=username).exists() or Usuario.objects.filter(username__iexact=username).exists():
-            raise forms.ValidationError('Este nombre de usuario ya está registrado.')
-        return username
-
-    def clean_nombres(self):
-        return validar_nombre_espanol_estricto(self.cleaned_data.get('nombres'), etiqueta='El campo Nombres')
-
-    def clean_apellidos(self):
-        return validar_nombre_espanol_estricto(self.cleaned_data.get('apellidos'), etiqueta='El campo Apellidos')
-
-    def clean_email(self):
-        email = self.cleaned_data['email'].strip().lower()
-        if User.objects.filter(email__iexact=email).exists() or Usuario.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError('Este correo electrónico ya se encuentra asociado a una cuenta.')
-        return email
-
-    def clean_telefono(self):
-        return validar_y_normalizar_telefono_chileno(self.cleaned_data.get('telefono'), obligatorio=False)
-
-    def clean_password(self):
-        password = self.cleaned_data.get('password', '')
-        return validar_password_ascii_y_complejidad(
-            password,
-            username=self.data.get('username', ''),
-            nombres=self.data.get('nombres', ''),
-            apellidos=self.data.get('apellidos', ''),
-            email=self.data.get('email', ''),
-        )
-
-    def clean_password_confirm(self):
-        password_confirm = self.cleaned_data.get('password_confirm', '')
-        if _contiene_caracteres_control_o_invisibles(password_confirm) or any(ord(c) < 33 or ord(c) > 126 for c in password_confirm):
-            raise forms.ValidationError(
-                'La confirmación de contraseña contiene caracteres no permitidos (use solo ASCII imprimible).'
-            )
-        return password_confirm
-
-    def clean(self):
-        cleaned = super().clean()
-        p1 = cleaned.get('password')
-        p2 = cleaned.get('password_confirm')
-        if p1 and p2 and p1 != p2:
-            self.add_error('password_confirm', 'Las contraseñas no coinciden.')
-        return cleaned
-
-class FormularioUsuarioPrivilegiado(forms.Form):
-    """Valida los datos de usuario y el rol asignado"""
-    username = forms.CharField(
-        label='Nombre de usuario',
-        max_length=150,
-        strip=False,
-        validators=[validador_username_ascii],
-        widget=forms.TextInput(attrs={'class': 'input', 'placeholder': 'Ej: transportista_sur'})
-    )
-    nombres = forms.CharField(
-        label='Nombres',
-        max_length=100,
-        strip=False,
-        validators=[validador_nombre_espanol],
-        widget=forms.TextInput(attrs={'class': 'input', 'placeholder': 'Nombres (solo letras del español)'})
-    )
-    apellidos = forms.CharField(
-        label='Apellidos',
-        max_length=100,
-        strip=False,
-        validators=[validador_nombre_espanol],
-        widget=forms.TextInput(attrs={'class': 'input', 'placeholder': 'Apellidos (solo letras del español)'})
-    )
-    email = forms.EmailField(
-        label='Correo electrónico',
-        max_length=150,
-        widget=forms.EmailInput(attrs={'class': 'input', 'placeholder': 'usuario@handred.cl'})
-    )
-    telefono = forms.CharField(
-        label='Teléfono de contacto',
-        max_length=20,
-        required=False,
-        strip=False,
-        validators=[validador_telefono],
-        widget=forms.TextInput(attrs={'class': 'input', 'placeholder': '+569 1204 2510 o 950541083'})
-    )
-    rol = forms.ChoiceField(
-        label='Rol del Sistema a Asignar',
-        choices=Perfil.ROL_PERFIL_CHOICES,
-        widget=forms.Select(attrs={'class': 'input'})
-    )
-    organizacion = forms.CharField(
-        label='Organización / Flota / Entidad',
-        max_length=150,
-        required=False,
-        widget=forms.TextInput(attrs={'class': 'input', 'placeholder': 'Ej: Logística Austral / Centro Municipal'})
-    )
-    password = forms.CharField(
-        label='Contraseña Inicial',
-        min_length=8,
-        strip=False,
-        validators=[validador_password_ascii],
-        widget=forms.PasswordInput(attrs={'class': 'input', 'placeholder': 'Contraseña segura ASCII (mín. 8 caracteres)'})
+        widget=forms.PasswordInput(attrs={'placeholder': 'Mínimo 8 caracteres (letras, números y símbolos)', 'autocomplete': 'new-password'})
     )
 
     def clean_username(self):
@@ -458,7 +376,7 @@ class FormularioUsuarioPrivilegiado(forms.Form):
         return self.cleaned_data['email'].strip().lower()
 
     def clean_telefono(self):
-        return validar_y_normalizar_telefono_chileno(self.cleaned_data.get('telefono'), obligatorio=False)
+        return validar_y_normalizar_telefono_chileno(self.cleaned_data.get('telefono'))
 
     def clean_password(self):
         password = self.cleaned_data.get('password', '')
@@ -470,8 +388,108 @@ class FormularioUsuarioPrivilegiado(forms.Form):
             email=self.data.get('email', ''),
         )
 
+class FormularioRegistroDonante(BaseFormularioCuenta):
+    rut = forms.CharField(
+        label='RUT',
+        max_length=20,
+        required=False,
+        validators=[validador_rut],
+        widget=forms.TextInput(attrs={'placeholder': '18.234.567-8'})
+    )
+    password_confirm = forms.CharField(
+        label='Confirmar contraseña',
+        min_length=8,
+        strip=False,
+        validators=[validador_password_ascii],
+        widget=forms.PasswordInput(attrs={'placeholder': 'Repite tu contraseña', 'autocomplete': 'new-password'})
+    )
+
+    field_order = [
+        'username',
+        'nombres',
+        'apellidos',
+        'email',
+        'rut',
+        'telefono',
+        'password',
+        'password_confirm',
+    ]
+
+    def clean_username(self):
+        username = super().clean_username()
+        if User.objects.filter(username__iexact=username).exists() or Usuario.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError('Este nombre de usuario ya está registrado.')
+        return username
+
+    def clean_email(self):
+        email = super().clean_email()
+        if User.objects.filter(email__iexact=email).exists() or Usuario.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError('Este correo electrónico ya se encuentra asociado a una cuenta.')
+        return email
+
+    def clean_rut(self):
+        rut = (self.cleaned_data.get('rut') or '').strip()
+        if not rut:
+            return ''
+        return _validar_rut_chileno(rut)
+
+    def clean_password_confirm(self):
+        password_confirm = self.cleaned_data.get('password_confirm', '')
+        if _contiene_caracteres_control_o_invisibles(password_confirm) or any(ord(c) < 33 or ord(c) > 126 for c in password_confirm):
+            raise forms.ValidationError(
+                'La confirmación de contraseña contiene caracteres no permitidos (use solo ASCII imprimible).'
+            )
+        return password_confirm
+
+    def clean(self):
+        cleaned = super().clean()
+        p1 = cleaned.get('password')
+        p2 = cleaned.get('password_confirm')
+        if p1 and p2 and p1 != p2:
+            self.add_error('password_confirm', 'Las contraseñas no coinciden.')
+        return cleaned
+
+class FormularioUsuarioPrivilegiado(BaseFormularioCuenta):
+    rol = forms.ChoiceField(
+        label='Rol del Sistema a Asignar',
+        choices=Perfil.ROL_PERFIL_CHOICES,
+        widget=forms.Select(attrs={'class': 'input'})
+    )
+    organizacion = forms.CharField(
+        label='Organización / Flota / Entidad',
+        max_length=150,
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'input', 'placeholder': 'Ej: Logística Austral / Centro Municipal'})
+    )
+
+    field_order = [
+        'username',
+        'nombres',
+        'apellidos',
+        'email',
+        'telefono',
+        'rol',
+        'organizacion',
+        'password',
+    ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        placeholders_admin = {
+            'username': 'Ej: transportista_sur',
+            'nombres': 'Ej: Camila Paz',
+            'apellidos': 'Ej: Muñoz Vera',
+            'email': 'usuario@handred.cl',
+            'telefono': '+56 9 1204 2510',
+            'password': 'Contraseña segura (mín. 8 caracteres)',
+        }
+        self.fields['password'].label = 'Contraseña Inicial'
+        for nombre_campo, campo in self.fields.items():
+            campo.widget.attrs['class'] = 'input'
+            if nombre_campo in placeholders_admin:
+                campo.widget.attrs['placeholder'] = placeholders_admin[nombre_campo]
+
 class FormUbicacion(forms.ModelForm):
-    """Valida la región, la comuna y las ubicaciones duplicadas"""
     region = forms.ChoiceField(
         choices=REGIONES_CHILE,
         label='Región',
@@ -495,28 +513,21 @@ class FormUbicacion(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        region_actual = None
 
         if self.data and self.data.get('region'):
-            region_seleccionada = self.data.get('region')
-            if region_seleccionada in COMUNAS_POR_REGION:
-                comunas = COMUNAS_POR_REGION[region_seleccionada]
-                self.fields['comuna'].widget.choices = [
-                    ('', 'Seleccione una comuna...')
-                ] + [(c, c) for c in comunas]
-                self.fields['comuna'].widget.attrs.pop('disabled', None)
-
+            region_actual = self.data.get('region')
         elif self.instance and self.instance.pk and self.instance.region:
             region_actual = normalizar_region(self.instance.region)
-            comuna_actual = self.instance.comuna
             self.initial['region'] = region_actual
-            self.initial['comuna'] = comuna_actual
+            self.initial['comuna'] = self.instance.comuna
 
-            if region_actual in COMUNAS_POR_REGION:
-                comunas = COMUNAS_POR_REGION[region_actual]
-                self.fields['comuna'].widget.choices = [
-                    ('', 'Seleccione una comuna...')
-                ] + [(c, c) for c in comunas]
-                self.fields['comuna'].widget.attrs.pop('disabled', None)
+        if region_actual and region_actual in COMUNAS_POR_REGION:
+            comunas = COMUNAS_POR_REGION[region_actual]
+            self.fields['comuna'].widget.choices = [
+                ('', 'Seleccione una comuna...')
+            ] + [(c, c) for c in comunas]
+            self.fields['comuna'].widget.attrs.pop('disabled', None)
         else:
             self.fields['comuna'].widget.choices = [
                 ('', 'Seleccione primero una región...')
@@ -561,7 +572,6 @@ class FormUbicacion(forms.ModelForm):
         return cleaned_data
 
 class FormCatastrofe(forms.ModelForm):
-    """ModelForm para la creación y edición de eventos catastróficos"""
     class Meta:
         model = Catastrofe
         fields = [
@@ -595,10 +605,13 @@ class FormCatastrofe(forms.ModelForm):
                 'class': 'input',
                 'placeholder': 'https://images.unsplash.com/...'
             }),
-            'fecha_ocurrencia': forms.DateInput(attrs={
-                'class': 'input',
-                'type': 'date'
-            }),
+            'fecha_ocurrencia': forms.DateInput(
+                format='%Y-%m-%d',
+                attrs={
+                    'class': 'input',
+                    'type': 'date',
+                }
+            ),
             'activa': forms.CheckboxInput(attrs={
                 'style': 'width: 18px; height: 18px;'
             }),
@@ -616,28 +629,108 @@ class FormCatastrofe(forms.ModelForm):
             raise forms.ValidationError('La descripción debe detallar la emergencia con al menos 15 caracteres.')
         return descripcion
 
-class FormDonacion(forms.ModelForm):
-    """ModelForm para validar y registrar donaciones ciudadanas"""
+class DonacionForm(forms.ModelForm):
     class Meta:
         model = Donacion
         fields = ['nombre_donante', 'correo_donante', 'tipo', 'monto_estimado', 'detalle_o_monto']
+        widgets = {
+            'nombre_donante': forms.TextInput(attrs={
+                'class': 'input',
+                'placeholder': 'Ej: Marcela Soto',
+            }),
+            'correo_donante': forms.EmailInput(attrs={
+                'class': 'input',
+                'placeholder': 'marcela@ejemplo.com',
+            }),
+            'tipo': forms.Select(attrs={
+                'class': 'input',
+            }),
+            'monto_estimado': forms.NumberInput(attrs={
+                'class': 'input',
+                'min': '1',
+                'step': '100',
+                'placeholder': 'Ej: 25000',
+            }),
+            'detalle_o_monto': forms.TextInput(attrs={
+                'class': 'input',
+                'placeholder': 'Ej: 5 cajas de leche y 2 frazadas o $25.000',
+            }),
+        }
+        error_messages = {
+            'nombre_donante': {
+                'required': 'Debe indicar el nombre del donante o entidad.',
+            },
+            'correo_donante': {
+                'required': 'Debe ingresar un correo electrónico de contacto.',
+                'invalid': 'Ingrese un correo electrónico válido.',
+            },
+            'tipo': {
+                'required': 'Debe seleccionar una categoría de aporte válida.',
+                'invalid_choice': 'La categoría de aporte seleccionada no es válida.',
+            },
+            'monto_estimado': {
+                'required': 'Debe ingresar un monto o valor estimado mayor a cero.',
+                'invalid': 'Ingrese un monto o cantidad numérica válida.',
+            },
+            'detalle_o_monto': {
+                'required': 'Debe describir el detalle de su aporte.',
+            },
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['tipo'].choices = [('', 'Seleccionar Tipo')] + list(Donacion.TIPO_DONACION)
+        self.fields['monto_estimado'].required = True
 
     def clean_nombre_donante(self):
-        nombre = (self.cleaned_data.get('nombre_donante') or '').strip()
+        raw_nombre = self.cleaned_data.get('nombre_donante') or ''
+        if _contiene_caracteres_control_o_invisibles(raw_nombre):
+            raise forms.ValidationError('El nombre contiene caracteres de control o invisibles no permitidos.')
+        nombre = raw_nombre.strip()
         if len(nombre) < 3:
             raise forms.ValidationError('El nombre del donante o entidad debe tener al menos 3 caracteres.')
         return nombre
 
-    def clean_detalle_o_monto(self):
-        detalle = (self.cleaned_data.get('detalle_o_monto') or '').strip()
-        if len(detalle) < 3:
-            raise forms.ValidationError('Debe especificar el detalle o monto del aporte.')
-        return detalle
+    def clean_correo_donante(self):
+        correo = (self.cleaned_data.get('correo_donante') or '').strip().lower()
+        if not correo:
+            raise forms.ValidationError('Debe ingresar un correo electrónico válido.')
+        return correo
+
+    def clean_tipo(self):
+        tipo = (self.cleaned_data.get('tipo') or '').strip()
+        if tipo not in dict(Donacion.TIPO_DONACION):
+            raise forms.ValidationError('Seleccione una categoría de donación válida.')
+        return tipo
 
     def clean_monto_estimado(self):
         monto = self.cleaned_data.get('monto_estimado')
-        if monto is None:
-            return Decimal('0.00')
-        if monto < 0:
-            raise forms.ValidationError('El monto estimado no puede ser negativo.')
+        if monto is None or monto <= Decimal('0'):
+            raise forms.ValidationError('El monto o valor estimado debe ser estrictamente mayor a cero.')
         return monto
+
+    def clean_detalle_o_monto(self):
+        raw_detalle = self.cleaned_data.get('detalle_o_monto') or ''
+        if _contiene_caracteres_control_o_invisibles(raw_detalle):
+            raise forms.ValidationError('El detalle del aporte contiene caracteres de control no permitidos.')
+        detalle = raw_detalle.strip()
+        if len(detalle) < 5:
+            raise forms.ValidationError('El detalle del aporte debe tener al menos 5 caracteres descriptivos.')
+        return detalle
+
+    def clean(self):
+        cleaned_data = super().clean()
+        tipo = cleaned_data.get('tipo')
+        monto = cleaned_data.get('monto_estimado')
+        detalle = cleaned_data.get('detalle_o_monto')
+
+        if tipo and tipo not in dict(Donacion.TIPO_DONACION):
+            self.add_error('tipo', 'La categoría seleccionada no pertenece a las opciones válidas.')
+        if monto is not None and monto <= Decimal('0'):
+            self.add_error('monto_estimado', 'El monto o valor estimado debe ser mayor a cero.')
+        if detalle is not None and not detalle.strip():
+            self.add_error('detalle_o_monto', 'El detalle del aporte no puede estar vacío.')
+
+        return cleaned_data
+
+FormDonacion = DonacionForm

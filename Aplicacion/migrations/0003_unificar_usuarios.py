@@ -3,7 +3,7 @@ import django.db.models.deletion
 
 
 def unificar_usuarios(apps, schema_editor):
-    """Conserva preferencias y vincula centros y despachos con usuarios."""
+    """Conserva preferencias y vincula centros y despachos con usuarios de forma multi-motor."""
     connection = schema_editor.connection
     alias = connection.alias
     tables = set(connection.introspection.table_names())
@@ -27,32 +27,56 @@ def unificar_usuarios(apps, schema_editor):
                     organizacion=getattr(perfil, field),
                 )
 
-    quote = schema_editor.quote_name
-    for table, column, constraint_name in (
-        ('centros_acopio', 'coordinador_id', 'fk_centros_coordinador'),
-        ('envios_despacho', 'transportista_id', 'fk_envios_transportista'),
-    ):
-        if table not in tables:
-            continue
-        with connection.cursor() as cursor:
-            constraints = connection.introspection.get_constraints(cursor, table)
-        references = [
-            (name, constraint) for name, constraint in constraints.items()
-            if constraint['columns'] == [column] and constraint.get('foreign_key')
-        ]
-        if len(references) == 1 and references[0][1]['foreign_key'] == ('usuarios', 'id'):
-            continue
-        for name, _ in references:
-            schema_editor.execute(f'ALTER TABLE {quote(table)} DROP FOREIGN KEY {quote(name)}')
-        schema_editor.execute(
-            f'ALTER TABLE {quote(table)} ADD CONSTRAINT {quote(constraint_name)} '
-            f'FOREIGN KEY ({quote(column)}) REFERENCES {quote("usuarios")} ({quote("id")}) '
-            'ON UPDATE CASCADE'
-        )
+    if connection.vendor == 'mysql':
+        quote = schema_editor.quote_name
+        for table, column, constraint_name in (
+            ('centros_acopio', 'coordinador_id', 'fk_centros_coordinador'),
+            ('envios_despacho', 'transportista_id', 'fk_envios_transportista'),
+        ):
+            if table not in tables:
+                continue
+            with connection.cursor() as cursor:
+                constraints = connection.introspection.get_constraints(cursor, table)
+            references = [
+                (name, constraint) for name, constraint in constraints.items()
+                if constraint['columns'] == [column] and constraint.get('foreign_key')
+            ]
+            if len(references) == 1 and references[0][1]['foreign_key'] == ('usuarios', 'id'):
+                continue
+            for name, _ in references:
+                schema_editor.execute(f'ALTER TABLE {quote(table)} DROP FOREIGN KEY {quote(name)}')
+            schema_editor.execute(
+                f'ALTER TABLE {quote(table)} ADD CONSTRAINT {quote(constraint_name)} '
+                f'FOREIGN KEY ({quote(column)}) REFERENCES {quote("usuarios")} ({quote("id")}) '
+                'ON UPDATE CASCADE'
+            )
 
-    for table in ('perfil_donantes', 'perfil_coordinadores', 'perfil_transportistas'):
-        if table in tables:
-            schema_editor.execute(f'DROP TABLE {quote(table)}')
+        for table in ('perfil_donantes', 'perfil_coordinadores', 'perfil_transportistas'):
+            if table in tables:
+                schema_editor.execute(f'DROP TABLE {quote(table)}')
+    else:
+        CentroAcopio = apps.get_model('Aplicacion', 'CentroAcopio')
+        Usuario = apps.get_model('Aplicacion', 'Usuario')
+        old_field = CentroAcopio._meta.get_field('coordinador')
+        new_field = models.ForeignKey(
+            Usuario,
+            db_column='coordinador_id',
+            limit_choices_to={'rol__nombre': 'COORDINADOR'},
+            on_delete=django.db.models.deletion.PROTECT,
+            related_name='centros_acopio',
+            verbose_name='Coordinador Responsable',
+        )
+        new_field.set_attributes_from_name('coordinador')
+        if 'centros_acopio' in tables:
+            schema_editor.alter_field(CentroAcopio, old_field, new_field)
+
+        for model_name, table in (
+            ('PerfilDonante', 'perfil_donantes'),
+            ('PerfilCoordinador', 'perfil_coordinadores'),
+            ('PerfilTransportista', 'perfil_transportistas'),
+        ):
+            if table in tables:
+                schema_editor.delete_model(apps.get_model('Aplicacion', model_name))
 
 
 class Migration(migrations.Migration):

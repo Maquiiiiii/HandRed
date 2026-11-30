@@ -2,34 +2,348 @@
 
 {% block titulo %}Gestión de Usuarios y Roles{% endblock %}
 
+{% block extra_css %}
+<style>
+    .usr-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+    }
+
+    .usr-head__title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #333745;
+        margin: 0 0 4px;
+        letter-spacing: -0.025em;
+        line-height: 1.2;
+    }
+
+    .usr-head__sub {
+        margin: 0;
+        font-size: 0.925rem;
+        color: #556070;
+        max-width: 68ch;
+    }
+
+    .usr-head__actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .usr-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .usr-bento-card {
+        background: #FFFFFF;
+        border-radius: 24px;
+        padding: 28px;
+        border: 1px solid rgba(51, 55, 69, 0.06);
+        box-shadow: 0 2px 10px rgba(51, 55, 69, 0.025);
+        min-width: 0;
+    }
+
+    .usr-bento-card__head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding-bottom: 18px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid rgba(51, 55, 69, 0.06);
+    }
+
+    .usr-bento-card__head-left {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .usr-icon-tile {
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        background: #F5F6F8;
+        border: 1px solid rgba(51, 55, 69, 0.08);
+        color: #333745;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .usr-bento-card__title {
+        margin: 0 0 4px;
+        font-size: 1.12rem;
+        font-weight: 700;
+        color: #333745;
+        letter-spacing: -0.015em;
+    }
+
+    .usr-bento-card__sub {
+        margin: 0;
+        font-size: 0.875rem;
+        color: #556070;
+        line-height: 1.5;
+    }
+
+    .usr-count-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 13px;
+        border-radius: 999px;
+        background: #F5F6F8;
+        border: 1px solid rgba(51, 55, 69, 0.08);
+        color: #333745;
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Campos y selectores limpios en cuadrícula adaptable */
+    .usr-form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px 20px;
+    }
+
+    .usr-form-grid .field {
+        margin: 0;
+    }
+
+    .usr-form-grid .field label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: #333745;
+        margin-bottom: 6px;
+    }
+
+    .usr-bento-card select,
+    .usr-bento-card input[type="text"],
+    .usr-bento-card input[type="email"],
+    .usr-bento-card input[type="password"] {
+        width: 100%;
+        min-height: 42px;
+        border-radius: 12px;
+        border: 1px solid rgba(51, 55, 69, 0.16);
+        padding: 7px 12px;
+        color: #333745;
+        background: #FFFFFF;
+        font-size: 13.5px;
+        font-family: inherit;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .usr-bento-card select:focus,
+    .usr-bento-card input:focus {
+        outline: none;
+        border-color: #333745;
+        box-shadow: 0 0 0 3px rgba(51, 55, 69, 0.10);
+    }
+
+    .usr-form-foot {
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(51, 55, 69, 0.06);
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .usr-btn-save {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: #333745;
+        color: #FFFFFF;
+        border: 1px solid #333745;
+        border-radius: 999px;
+        padding: 10px 20px;
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .usr-btn-save:hover {
+        background: #252833;
+        border-color: #252833;
+        color: #FFFFFF;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(51, 55, 69, 0.14);
+    }
+
+    /* Tabla limpia del directorio */
+    .usr-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .usr-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 8px;
+        font-size: 13.5px;
+    }
+
+    .usr-table thead th {
+        padding: 4px 14px 10px;
+        text-align: left;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #556070;
+        border-bottom: 1px solid rgba(51, 55, 69, 0.07);
+        white-space: nowrap;
+    }
+
+    .usr-table tbody tr td {
+        padding: 14px;
+        background: #FFFFFF;
+        border-top: 1px solid rgba(51, 55, 69, 0.06);
+        border-bottom: 1px solid rgba(51, 55, 69, 0.06);
+        vertical-align: middle;
+        color: #333745;
+    }
+
+    .usr-table tbody tr td:first-child {
+        border-left: 1px solid rgba(51, 55, 69, 0.06);
+        border-radius: 16px 0 0 16px;
+    }
+
+    .usr-table tbody tr td:last-child {
+        border-right: 1px solid rgba(51, 55, 69, 0.06);
+        border-radius: 0 16px 16px 0;
+    }
+
+    .usr-table tbody tr:hover td {
+        background: #F9FAFB;
+    }
+
+    .usr-handle {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 8px;
+        background: #F5F6F8;
+        color: #333745;
+        font-family: 'DM Sans', 'Manrope', sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .usr-person-name {
+        font-weight: 700;
+        color: #333745;
+        line-height: 1.3;
+    }
+
+    .usr-person-mail {
+        font-size: 12px;
+        color: #556070;
+        margin-top: 2px;
+    }
+
+    /* Celda con ancho mínimo garantizado para evitar saltos de línea */
+    .usr-role-cell {
+        min-width: 195px;
+    }
+
+    /* Etiqueta de rol sin altura fija ni recorte */
+    .role-badge,
+    td .badge-rol {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: auto;
+        max-height: none;
+        min-height: 28px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: nowrap;
+        vertical-align: middle;
+        overflow: visible;
+    }
+
+    .role-badge__dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .role-badge--administrador {
+        background: #333745;
+        color: #FFFFFF;
+        border: 1px solid #333745;
+    }
+
+    .role-badge--administrador .role-badge__dot {
+        background: #FE5F55;
+    }
+
+    .role-badge--coordinador,
+    .role-badge--transportista {
+        background: #FFF1F0;
+        color: #C84B43;
+        border: 1px solid rgba(200, 75, 67, 0.2);
+    }
+
+    .role-badge--donante {
+        background: #F5F6F8;
+        color: #333745;
+        border: 1px solid rgba(51, 55, 69, 0.12);
+    }
+
+    @media (max-width: 720px) {
+        .usr-bento-card {
+            padding: 20px;
+            border-radius: 20px;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block contenido %}
-<!-- Ruta de navegación -->
 <nav class="breadcrumb" aria-label="Ruta">
     <span>Administración</span>
     <svg class="icon icon--sm"><use href="#i-chevron-right"/></svg>
     <span aria-current="page">Usuarios y Roles Privilegiados</span>
 </nav>
 
-<!-- Cabecera de la sección -->
-<section class="page-head">
-    <div class="page-head__title">
-        <span class="icon-tile"><svg class="icon icon--lg"><use href="#i-life-buoy"/></svg></span>
-        <div>
-            <h1>Gestión de Usuarios y Roles (RBAC)</h1>
-            <p>Exclusivo para Administradores · Asignación de Coordinadores, Transportistas y Administradores</p>
-        </div>
+<section class="usr-head">
+    <div>
+        <h1 class="usr-head__title">Gestión de Usuarios y Roles</h1>
+        <p class="usr-head__sub">Exclusivo para Administradores · Asignación de Coordinadores, Transportistas y Administradores</p>
     </div>
-    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <div class="usr-head__actions">
         <a href="{% url 'panel_desbloqueo' %}" class="btn btn--primary">
-            <span>Panel de Desbloqueo Antifuerza Bruta</span>
+            <span>Panel de Desbloqueo</span>
         </a>
         <a href="/admin/auth/user/" class="btn btn--ghost">
-            <span>Abrir en Django Admin</span>
+            <span>Administración del Sistema</span>
         </a>
     </div>
 </section>
 
-<!-- Mensajes del sistema -->
 {% if messages %}
 <div class="alerts">
     {% for mensaje in messages %}
@@ -45,29 +359,30 @@
 </div>
 {% endif %}
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px; align-items: start;">
-    <!-- Tarjeta de alta / asignación de rol privilegiado -->
-    <section class="card" style="max-width: 100%; margin: 0;">
-        <header class="card__head">
-            <span class="icon-tile">
-                <svg class="icon icon--lg"><use href="#i-plus"/></svg>
-            </span>
-            <div>
-                <h1>Registrar / Asignar Rol Privilegiado</h1>
-                <p>El registro público (<code>/registro/</code>) asigna únicamente el rol <strong>Donante</strong>. Usa este panel para dar de alta Coordinadores, Transportistas o Administradores.</p>
+<div class="usr-stack">
+    <section class="usr-bento-card">
+        <header class="usr-bento-card__head">
+            <div class="usr-bento-card__head-left">
+                <span class="usr-icon-tile" aria-hidden="true">
+                    <svg class="icon icon--lg"><use href="#i-plus"/></svg>
+                </span>
+                <div>
+                    <h2 class="usr-bento-card__title">Registrar o Asignar Rol Privilegiado</h2>
+                    <p class="usr-bento-card__sub">El formulario público de registro asigna únicamente el rol de Donante. Usa este panel para habilitar Coordinadores, Transportistas o Administradores.</p>
+                </div>
             </div>
         </header>
 
         <form method="POST" novalidate>
             {% csrf_token %}
-            <div class="card__body">
-                {% if form.non_field_errors %}
-                <div class="alert alert--error" role="alert">
-                    <svg class="icon"><use href="#i-triangle-alert"/></svg>
-                    <span>{{ form.non_field_errors|join:" " }}</span>
-                </div>
-                {% endif %}
+            {% if form.non_field_errors %}
+            <div class="alert alert--error" role="alert" style="margin-bottom: 16px;">
+                <svg class="icon"><use href="#i-triangle-alert"/></svg>
+                <span>{{ form.non_field_errors|join:" " }}</span>
+            </div>
+            {% endif %}
 
+            <div class="usr-form-grid">
                 {% for field in form %}
                 <div class="field{% if field.errors %} field--error{% endif %}">
                     <label for="{{ field.id_for_label }}">
@@ -84,46 +399,66 @@
                 {% endfor %}
             </div>
 
-            <div class="card__foot">
-                <button type="submit" class="btn btn--primary">
+            <div class="usr-form-foot">
+                <button type="submit" class="usr-btn-save">
                     <svg class="icon"><use href="#i-save"/></svg>
-                    Guardar Usuario y Rol
+                    <span>Guardar Usuario y Rol</span>
                 </button>
             </div>
         </form>
     </section>
 
-    <!-- Tabla de cuentas y roles actuales -->
-    <section class="panel">
-        <header class="panel__head">
-            <h2>Directorio de Cuentas y Roles del Sistema</h2>
-            <span class="badge">{{ perfiles_sistema|length }} cuenta{{ perfiles_sistema|length|pluralize:"s" }}</span>
+    <section class="usr-bento-card">
+        <header class="usr-bento-card__head">
+            <div>
+                <h2 class="usr-bento-card__title">Directorio de Cuentas y Roles del Sistema</h2>
+                <p class="usr-bento-card__sub">Resumen de accesos privilegiados, personal logístico y donantes registrados en HandRed.</p>
+            </div>
+            <span class="usr-count-pill">{{ perfiles_sistema|length }} cuenta{{ perfiles_sistema|length|pluralize:"s" }}</span>
         </header>
 
-        <div class="table-wrap">
-            <table class="data-table">
+        <div class="usr-table-wrap">
+            <table class="usr-table">
                 <thead>
                     <tr>
                         <th scope="col">Usuario</th>
                         <th scope="col">Nombre y Correo</th>
-                        <th scope="col">Rol RBAC</th>
-                        <th scope="col">Organización / Vehículo</th>
+                        <th scope="col">Rol Asignado</th>
+                        <th scope="col">Organización o Vehículo</th>
+                        <th scope="col">Actualizar Rol</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for p in perfiles_sistema %}
                     <tr>
-                        <td><span class="id-chip">@{{ p.user.username }}</span></td>
+                        <td><span class="usr-handle">@{{ p.user.username }}</span></td>
                         <td>
-                            <strong>{{ p.user.first_name }} {{ p.user.last_name }}</strong>
-                            <div style="font-size:12px; color:var(--text-2);">{{ p.user.email }}</div>
+                            <div class="usr-person-name">{{ p.user.first_name }} {{ p.user.last_name }}</div>
+                            <div class="usr-person-mail">{{ p.user.email }}</div>
                         </td>
-                        <td><span class="badge">{{ p.get_rol_display }}</span></td>
+                        <td class="usr-role-cell">
+                            <span class="role-badge role-badge--{{ p.rol|lower }}">
+                                {% if p.rol == 'ADMINISTRADOR' %}<span class="role-badge__dot" aria-hidden="true"></span>{% endif %}
+                                {% if p.rol == 'ADMINISTRADOR' %}Superadministrador{% elif p.rol == 'COORDINADOR' %}Coordinador de Centro{% elif p.rol == 'TRANSPORTISTA' %}Transportista{% else %}Donante Voluntario{% endif %}
+                            </span>
+                        </td>
                         <td>{{ p.organizacion|default:"—" }}</td>
+                        <td>
+                            <form method="POST" action="{% url 'cambiar_rol_usuario' p.user.id %}" style="display: inline-flex; align-items: center; gap: 8px; margin: 0;">
+                                {% csrf_token %}
+                                <select name="rol" class="input" style="min-width: 150px; padding: 6px 10px; font-size: 12.5px;" aria-label="Rol para {{ p.user.username }}">
+                                    <option value="ADMINISTRADOR" {% if p.rol == 'ADMINISTRADOR' %}selected{% endif %}>Administrador</option>
+                                    <option value="COORDINADOR" {% if p.rol == 'COORDINADOR' %}selected{% endif %}>Coordinador</option>
+                                    <option value="TRANSPORTISTA" {% if p.rol == 'TRANSPORTISTA' %}selected{% endif %}>Transportista</option>
+                                    <option value="DONANTE" {% if p.rol == 'DONANTE' %}selected{% endif %}>Donante</option>
+                                </select>
+                                <button type="submit" class="usr-btn-save" style="padding: 7px 12px; font-size: 12px;">Guardar rol</button>
+                            </form>
+                        </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="4" style="text-align:center; padding: 24px;">No hay perfiles registrados.</td>
+                        <td colspan="5" style="text-align:center; padding: 24px; color: #556070;">No hay perfiles registrados.</td>
                     </tr>
                     {% endfor %}
                 </tbody>

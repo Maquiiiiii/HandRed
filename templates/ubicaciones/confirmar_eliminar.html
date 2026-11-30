@@ -27,7 +27,7 @@
                 <div class="alert alert--error" role="alert">
                     <svg class="icon"><use href="#i-triangle-alert"/></svg>
                     <span>
-                        <strong>Restricción de Integridad Referencial (PROTECT):</strong>
+                        <strong>Ubicación protegida:</strong>
                         Esta ubicación tiene <strong>{{ centros_asociados }} centro(s) de acopio</strong> y
                         <strong>{{ emergencias_asociadas }} emergencia(s)</strong> vinculadas. Si intentas eliminarla,
                         el sistema protegerá los datos y bloqueará la operación.
@@ -46,7 +46,7 @@
                     <svg class="icon"><use href="#i-x"/></svg>
                     Cancelar
                 </a>
-                <button type="submit" class="btn btn--primary" style="background: var(--warn); border-color: var(--warn-strong);">
+                <button type="submit" class="btn btn-action--danger" style="border-radius: 999px; padding: 10px 20px; height: auto;">
                     <svg class="icon"><use href="#i-trash"/></svg>
                     Confirmar Eliminación
                 </button>

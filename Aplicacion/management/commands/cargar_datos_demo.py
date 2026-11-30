@@ -3,8 +3,7 @@
 from datetime import date
 from decimal import Decimal
 from django.core.management.base import BaseCommand
-from django.contrib.auth.models import User, Group, Permission
-from django.contrib.contenttypes.models import ContentType
+from django.contrib.auth.models import User, Group
 from Aplicacion.models import (
     Rol,
     Perfil,
@@ -13,6 +12,8 @@ from Aplicacion.models import (
     CentroAcopio,
     Catastrofe,
     Donacion,
+    sincronizar_rol_con_grupo,
+    sincronizar_usuario_con_grupo,
 )
 
 class Command(BaseCommand):
@@ -34,34 +35,10 @@ class Command(BaseCommand):
                 defaults={'descripcion': desc}
             )
             roles_map[codigo] = rol_obj
+            sincronizar_rol_con_grupo(codigo)
 
-        grp_admin, _ = Group.objects.get_or_create(name='Administrador')
-        grp_gestor, _ = Group.objects.get_or_create(name='Gestor de Centro')
-        grp_transp, _ = Group.objects.get_or_create(name='Transportista')
-        grp_donante, _ = Group.objects.get_or_create(name='Donante')
-
-        ct_ubicacion = ContentType.objects.get_for_model(Ubicacion)
-        ct_centro = ContentType.objects.get_for_model(CentroAcopio)
-        ct_catastrofe = ContentType.objects.get_for_model(Catastrofe)
-        ct_donacion = ContentType.objects.get_for_model(Donacion)
-
-        permisos_gestor = Permission.objects.filter(
-            content_type__in=[ct_ubicacion, ct_centro, ct_catastrofe, ct_donacion]
-        )
-        grp_gestor.permissions.set(permisos_gestor)
-        grp_admin.permissions.set(Permission.objects.all())
-
-        permisos_transp = Permission.objects.filter(
-            content_type__in=[ct_ubicacion, ct_centro, ct_catastrofe, ct_donacion],
-            codename__startswith='view_'
-        ) | Permission.objects.filter(content_type=ct_donacion, codename='change_donacion')
-        grp_transp.permissions.set(permisos_transp)
-
-        permisos_donante = Permission.objects.filter(
-            content_type__in=[ct_ubicacion, ct_catastrofe, ct_donacion],
-            codename__startswith='view_'
-        ) | Permission.objects.filter(content_type=ct_donacion, codename='add_donacion')
-        grp_donante.permissions.set(permisos_donante)
+        # Limpiar grupos heredados con nombres mixtos si existieran
+        Group.objects.filter(name__in=['Administrador', 'Gestor de Centro', 'Transportista', 'Donante']).delete()
 
         clave_demo = 'HandRed2026!'
 
@@ -78,7 +55,7 @@ class Command(BaseCommand):
         )
         u_admin.set_password(clave_demo)
         u_admin.save()
-        u_admin.groups.add(grp_admin)
+        sincronizar_usuario_con_grupo(u_admin, 'ADMINISTRADOR')
         Perfil.objects.update_or_create(
             user=u_admin,
             defaults={
@@ -89,6 +66,20 @@ class Command(BaseCommand):
                 'preferencia_notificaciones': True,
             }
         )
+
+        usuario_dom_admin, _ = Usuario.objects.update_or_create(
+            username='admin_handred',
+            defaults={
+                'rol': roles_map['ADMINISTRADOR'],
+                'email': 'admin@handred.cl',
+                'nombres': 'Carlos',
+                'apellidos': 'Mendoza',
+                'telefono': '+56 9 9123 4567',
+                'activo': True,
+            }
+        )
+        usuario_dom_admin.set_password(clave_demo)
+        usuario_dom_admin.save()
 
         u_coord, _ = User.objects.update_or_create(
             username='coord_valpo',
@@ -103,7 +94,7 @@ class Command(BaseCommand):
         )
         u_coord.set_password(clave_demo)
         u_coord.save()
-        u_coord.groups.add(grp_gestor)
+        sincronizar_usuario_con_grupo(u_coord, 'COORDINADOR')
         Perfil.objects.update_or_create(
             user=u_coord,
             defaults={
@@ -142,7 +133,7 @@ class Command(BaseCommand):
         )
         u_donante.set_password(clave_demo)
         u_donante.save()
-        u_donante.groups.add(grp_donante)
+        sincronizar_usuario_con_grupo(u_donante, 'DONANTE')
         Perfil.objects.update_or_create(
             user=u_donante,
             defaults={
@@ -181,7 +172,7 @@ class Command(BaseCommand):
         )
         u_transp.set_password(clave_demo)
         u_transp.save()
-        u_transp.groups.add(grp_transp)
+        sincronizar_usuario_con_grupo(u_transp, 'TRANSPORTISTA')
         Perfil.objects.update_or_create(
             user=u_transp,
             defaults={

@@ -4,63 +4,624 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block titulo %}{% block title %}Ubicaciones{% endblock %}{% endblock %} · HandRed</title>
+    <title>{% block titulo %}{% block title %}Operaciones{% endblock %}{% endblock %} · HandRed</title>
 
-    <!-- Tipografías: Space Grotesk (títulos) + DM Sans (datos) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Estilos compartidos del módulo de ubicaciones -->
     <link rel="stylesheet" href="{% static 'ubicaciones/ubicaciones.css' %}">
+    <link rel="stylesheet" href="{% static 'handred.css' %}">
+
     <style>
-        .topbar-auth {
-            margin-left: auto;
+        :root {
+            --hr-carbon: #333745;
+            --hr-carbon-ink: #1F222C;
+            --hr-carbon-deep: #252834;
+            --hr-coral: #E8645B;
+            --hr-coral-hover: #D9534A;
+            --hr-coral-soft: #FFF3F2;
+            --hr-coral-ink: #C84B43;
+            --hr-canvas: #F5F6F8;
+            --hr-surface: #FFFFFF;
+            --hr-muted: #556070;
+            --hr-subtle: #5E6878;
+            --hr-border: rgba(51, 55, 69, 0.07);
+            --hr-border-strong: rgba(51, 55, 69, 0.12);
+
+            /* Mapeo de tokens heredados para que todas las vistas hijas adopten HandRed Clean UI */
+            --primary: #333745;
+            --primary-dark: #333745;
+            --accent: #333745;
+            --accent-hover: #252833;
+            --accent-strong: #252833;
+            --accent-soft: #F1F3F6;
+            --bg: #F5F6F8;
+            --surface: #FFFFFF;
+            --text: #333745;
+            --text-2: #556070;
+            --text-3: #5E6878;
+            --border: rgba(51, 55, 69, 0.08);
+            --line: rgba(51, 55, 69, 0.08);
+            --line-soft: rgba(51, 55, 69, 0.05);
+            --font-head: 'Manrope', system-ui, -apple-system, sans-serif;
+            --font-body: 'Manrope', system-ui, -apple-system, sans-serif;
+        }
+
+        body.hr-operations {
+            background: var(--hr-canvas);
+            color: var(--hr-carbon);
+            font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        body.hr-operations a:focus-visible,
+        body.hr-operations button:focus-visible,
+        body.hr-operations input:focus-visible,
+        body.hr-operations select:focus-visible,
+        body.hr-operations textarea:focus-visible {
+            outline: 2px solid var(--hr-carbon);
+            outline-offset: 2px;
+        }
+
+        .ops-layout {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+            background: var(--hr-canvas);
+        }
+
+        /* Sidebar lateral izquierdo */
+        .ops-sidebar {
+            width: 256px;
+            flex-shrink: 0;
+            background: var(--hr-surface);
+            border-right: 1px solid var(--hr-border);
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 24px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 45;
+        }
+
+        .ops-sidebar__top {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ops-sidebar__brand-row {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 6px 0 18px;
+        }
+
+        .ops-brand {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: var(--hr-carbon);
+        }
+
+        .ops-sidebar__close {
+            display: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid var(--hr-border);
+            background: var(--hr-canvas);
+            color: var(--hr-carbon);
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .branched-menu {
+            --bm-w: 224px;
+            --bm-ink: #333745;
+            --bm-accent: #E8645B;
+            --bm-line: #E2E8F0;
+            --bm-font: 14px;
+            --bm-row: 38px;
+            --bm-indent: 38px;
+            --bm-line-w: 1.5;
+            --bm-draw: 400ms;
+            --bm-fold: 300ms;
+            --bm-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+            --bm-muted: rgba(51, 55, 69, 0.58);
+
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: var(--bm-w);
+            margin-top: 20px;
+            padding-left: 14px;
+            color: var(--bm-ink);
+            font-size: var(--bm-font);
+            line-height: 1.2;
+        }
+
+        .branched-menu::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            bottom: 4px;
+            left: 0;
+            width: 2px;
+            border-radius: 1px;
+            background: linear-gradient(to bottom, var(--bm-line) 0%, var(--bm-line) 65%, transparent 100%);
+        }
+
+        .branched-menu__marker {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            width: 2px;
+            height: 16px;
+            border-radius: 1px;
+            background: var(--bm-accent);
+            opacity: 0;
+            transition: top 220ms var(--bm-ease-out), opacity 150ms ease;
+        }
+
+        .branched-menu__marker[data-on] {
+            opacity: 1;
+        }
+
+        .branched-menu__section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .branched-menu__head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            margin: 0;
+            padding: 9px 4px 9px 0;
+            border: 0;
+            background: none;
+            color: var(--bm-muted);
+            font: inherit;
+            font-size: 14.5px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: color 200ms ease;
+        }
+
+        .branched-menu__section[data-open] .branched-menu__head,
+        .branched-menu__head:hover {
+            color: var(--bm-ink);
+        }
+
+        .branched-menu__chevron {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+            transition: transform 220ms var(--bm-ease-out);
+        }
+
+        .branched-menu__section[data-open] .branched-menu__chevron {
+            transform: rotate(180deg);
+        }
+
+        .branched-menu__body {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows var(--bm-fold) var(--bm-ease-out);
+        }
+
+        .branched-menu__section[data-open] .branched-menu__body {
+            grid-template-rows: 1fr;
+        }
+
+        .branched-menu__fold {
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .branched-menu__tree {
+            position: relative;
+            padding: 6px 0;
+            box-sizing: border-box;
+        }
+
+        .branched-menu__lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            overflow: visible;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 200ms ease;
+        }
+
+        .branched-menu__section[data-open] .branched-menu__lines {
+            opacity: 1;
+            transition: opacity 250ms ease 100ms;
+        }
+
+        .branched-menu__base,
+        .branched-menu__reach {
+            fill: none;
+            stroke-width: var(--bm-line-w);
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .branched-menu__base {
+            stroke: var(--bm-line);
+        }
+
+        .branched-menu__reach {
+            stroke: var(--bm-accent);
+            transition: stroke-dashoffset var(--bm-draw) var(--bm-ease-out);
+        }
+
+        .branched-menu__item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            height: var(--bm-row);
+            margin: 0;
+            padding: 0 0 0 var(--bm-indent);
+            text-decoration: none;
+            color: var(--bm-muted);
+            font: inherit;
+            font-weight: 500;
+            box-sizing: border-box;
+            transition: color 200ms ease;
+        }
+
+        .branched-menu__item:hover {
+            color: var(--bm-ink);
+        }
+
+        .branched-menu__item[data-active] {
+            color: var(--bm-accent);
+            font-weight: 600;
+        }
+
+        .branched-menu__icon {
+            display: inline-flex;
+            flex: none;
+        }
+
+        .branched-menu__icon svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.75;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .branched-menu__label {
+            white-space: nowrap;
+        }
+
+        /* Tarjeta inferior del sidebar */
+        .ops-sidebar__bottom {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .ops-status-card {
+            background: #333745;
+            color: #FFFFFF;
+            border-radius: 16px;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .ops-status-card__eyebrow {
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.65);
+            margin-bottom: 2px;
+        }
+
+        .ops-status-card__role {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #FFFFFF;
+            letter-spacing: -0.01em;
+            line-height: 1.2;
+            overflow-wrap: anywhere;
+        }
+
+        .ops-status-card__dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #FE5F55;
+            flex-shrink: 0;
+        }
+
+        .ops-logout-btn {
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 14px;
+            border: 1px solid var(--hr-border-strong);
+            background: var(--hr-surface);
+            color: var(--hr-carbon);
+            font-size: 13.5px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+        }
+
+        .ops-logout-btn:hover {
+            background: #F1F3F6;
+            border-color: rgba(51, 55, 69, 0.28);
+            color: #333745;
+        }
+
+        /* Columna principal */
+        .ops-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Barra superior utilitaria */
+        .ops-topbar {
+            height: 76px;
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            border-bottom: 1px solid var(--hr-border);
+            background: rgba(245, 246, 248, 0.92);
+            backdrop-filter: blur(8px);
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        .ops-topbar__left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .ops-hamburger {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            border: 1px solid var(--hr-border-strong);
+            background: var(--hr-surface);
+            color: var(--hr-carbon);
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .ops-search {
+            background: var(--hr-surface);
+            border: 1px solid rgba(51, 55, 69, 0.08);
+            border-radius: 999px;
+            padding: 9px 16px;
+            width: 300px;
+            max-width: 100%;
             display: flex;
             align-items: center;
             gap: 10px;
+            transition: border-color 160ms ease, box-shadow 160ms ease;
         }
-        .role-chip {
-            display: inline-flex;
+
+        .ops-search:focus-within {
+            border-color: rgba(51, 55, 69, 0.25);
+            box-shadow: 0 2px 10px rgba(51, 55, 69, 0.05);
+        }
+
+        .ops-search svg {
+            width: 16px;
+            height: 16px;
+            color: var(--hr-subtle);
+            flex-shrink: 0;
+        }
+
+        .ops-search__input {
+            border: none !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            color: var(--hr-carbon);
+            font-size: 13.5px;
+            width: 100%;
+            min-width: 0;
+            padding: 0;
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .ops-search__input::placeholder {
+            color: var(--hr-subtle);
+        }
+
+        body.hr-operations .ops-search:has(.ops-search__input:focus-visible) {
+            outline: 2px solid var(--hr-carbon);
+            outline-offset: 2px;
+        }
+
+        body.hr-operations .ops-search__input:focus-visible {
+            outline: none;
+        }
+
+        .ops-topbar__right {
+            display: flex;
             align-items: center;
-            gap: 6px;
-            padding: 5px 11px;
-            border-radius: 999px;
-            font-size: 12.5px;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .ops-cta-coral {
+            background: #333745;
+            color: #FFFFFF;
+            font-size: 13.5px;
             font-weight: 600;
-            background: var(--ink-800);
-            border: 1px solid var(--ink-700);
-            color: var(--steel-200);
-        }
-        .role-chip strong {
-            color: var(--accent-glow);
-        }
-        .btn-topbar {
+            border-radius: 999px;
+            padding: 10px 18px;
+            text-decoration: none;
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 6px 12px;
-            border-radius: var(--radius-sm);
+            white-space: nowrap;
+            border: 1px solid #333745;
+            transition: all 0.2s ease;
+        }
+
+        .ops-cta-coral:hover {
+            background: #252833;
+            border-color: #252833;
+            color: #FFFFFF;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(51, 55, 69, 0.14);
+        }
+
+        .ops-user-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 14px 5px 6px;
+            border-radius: 999px;
+            background: var(--hr-surface);
+            border: 1px solid var(--hr-border);
+        }
+
+        .ops-user-chip__avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--hr-carbon);
+            color: #FFFFFF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12.5px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            flex-shrink: 0;
+        }
+
+        .ops-user-chip__meta {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+
+        .ops-user-chip__meta strong {
             font-size: 13px;
             font-weight: 600;
-            text-decoration: none;
-            border: 1px solid var(--ink-700);
-            background: var(--ink-800);
-            color: var(--steel-200);
-            cursor: pointer;
-            font-family: inherit;
-            transition: background .15s, color .15s, border-color .15s;
+            color: var(--hr-carbon);
         }
-        .btn-topbar:hover {
-            background: var(--ink-700);
-            color: #fff;
+
+        .ops-user-chip__meta small {
+            font-size: 12px;
+            color: var(--hr-muted);
         }
-        .btn-topbar--danger:hover {
-            background: #7f1d1d;
-            border-color: #991b1b;
-            color: #fecaca;
+
+        /* Contenedor de vistas internas */
+        body.hr-operations main.shell {
+            flex: 1;
+            width: 100%;
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 28px 32px 48px;
+            min-width: 0;
         }
-        .foot-badges {
+
+        /* Ajustes de coherencia Clean UI para las vistas hijas existentes */
+        body.hr-operations .btn--primary {
+            background: #333745;
+            color: #FFFFFF;
+            border: 1px solid #333745;
+            border-radius: 999px;
+            padding: 10px 20px;
+            transition: all 0.2s ease;
+        }
+
+        body.hr-operations .btn--primary:hover {
+            background: #252833;
+            border-color: #252833;
+            color: #FFFFFF;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(51, 55, 69, 0.14);
+        }
+
+        body.hr-operations .btn--ghost {
+            background: #FFFFFF;
+            color: #333745;
+            border: 1px solid rgba(51, 55, 69, 0.16);
+            border-radius: 999px;
+            transition: all 0.2s ease;
+        }
+
+        body.hr-operations .btn--ghost:hover {
+            background: #F1F3F6;
+            border-color: rgba(51, 55, 69, 0.28);
+            color: #333745;
+        }
+
+        body.hr-operations .panel,
+        body.hr-operations .card {
+            border-radius: 22px;
+            border: 1px solid var(--hr-border);
+            box-shadow: 0 2px 10px rgba(51, 55, 69, 0.025);
+        }
+
+        body.hr-operations .site-foot {
+            border-top: 1px solid var(--hr-border);
+            padding: 20px 32px 28px;
+            color: var(--hr-muted);
+            font-size: 12.5px;
+            text-align: center;
+            max-width: 1440px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        body.hr-operations .foot-badges {
             display: flex;
             align-items: center;
             justify-content: center;
@@ -68,93 +629,516 @@
             gap: 8px;
             margin-top: 8px;
         }
-        .foot-badge {
+
+        body.hr-operations .foot-badge {
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            padding: 3px 10px;
+            padding: 4px 11px;
             border-radius: 999px;
-            font-size: 11.5px;
+            font-size: 12px;
             font-weight: 600;
-            background: var(--surface);
-            border: 1px solid var(--line);
-            color: var(--text-2);
+            background: var(--hr-surface);
+            border: 1px solid var(--hr-border);
+            color: var(--hr-muted);
         }
-        .foot-badge strong { color: var(--accent-strong); }
+
+        body.hr-operations .foot-badge strong {
+            color: var(--hr-carbon);
+        }
+
+        .ops-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(51, 55, 69, 0.42);
+            backdrop-filter: blur(2px);
+            z-index: 42;
+        }
+
+        .ops-backdrop.is-visible {
+            display: block;
+        }
+
+        .ops-search-empty {
+            display: none;
+            margin: 0 0 18px;
+            padding: 12px 18px;
+            border-radius: 14px;
+            background: var(--hr-surface);
+            border: 1px solid var(--hr-border);
+            color: var(--hr-muted);
+            font-size: 13.5px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .ops-search-empty.is-visible {
+            display: flex;
+        }
+
+        /* Responsive móvil y tablet (< 992px) */
+        @media (max-width: 991.98px) {
+            .ops-sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                height: 100dvh;
+                transform: translateX(-100%);
+                transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+                box-shadow: 12px 0 32px rgba(51, 55, 69, 0.14);
+            }
+
+            .ops-sidebar.is-open {
+                transform: translateX(0);
+            }
+
+            .ops-sidebar__close {
+                display: inline-flex;
+                position: absolute;
+                right: 0;
+                top: 50%;
+                transform: translateY(-50%);
+            }
+
+            .ops-hamburger {
+                display: inline-flex;
+            }
+
+            .ops-topbar {
+                padding: 12px 18px;
+                height: auto;
+                min-height: 70px;
+            }
+
+            .ops-search {
+                width: 100%;
+                max-width: 280px;
+            }
+
+            .ops-user-chip__meta {
+                display: none;
+            }
+
+            .ops-user-chip {
+                padding: 4px;
+            }
+
+            body.hr-operations main.shell {
+                padding: 20px 18px 40px;
+            }
+
+            body.hr-operations .site-foot {
+                padding: 18px 18px 28px;
+            }
+        }
+
+        @media (max-width: 639.98px) {
+            .ops-cta-coral__label {
+                display: none;
+            }
+
+            .ops-cta-coral {
+                padding: 10px 13px;
+            }
+
+            .ops-search {
+                padding: 8px 12px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ops-sidebar,
+            .ops-cta-coral,
+            .ops-logout-btn,
+            .branched-menu__marker,
+            .branched-menu__body,
+            .branched-menu__reach,
+            .branched-menu__chevron {
+                transition: none;
+            }
+        }
     </style>
+
     {% block extra_css %}{% endblock %}
 </head>
-<body>
-    <!-- Iconos SVG disponibles para toda la página -->
+<body class="hr-operations">
     {% include 'ubicaciones/_iconos.html' %}
 
-    {% block navbar %}
-    <!-- Barra superior institucional -->
-    <header class="topbar">
-        <div class="topbar__inner">
-            <a href="{% url 'home' %}" class="brand">
-                <span class="brand__mark"><svg class="icon"><use href="#i-life-buoy"/></svg></span>
-                <span class="brand__text">
-                    <strong>HandRed</strong>
-                    <small>Centro de operaciones</small>
-                </span>
-            </a>
+    <div class="ops-layout">
+        {% block navbar %}
+        <div class="ops-backdrop" id="ops-backdrop" aria-hidden="true"></div>
 
-            <nav class="topnav" aria-label="Navegación principal">
-                <a href="{% url 'home' %}">Emergencias</a>
-                {% if is_auth %}
-                    <a href="{% url 'listar_ubicaciones' %}" {% if 'ubicaciones' in request.path %}class="is-active" aria-current="page"{% endif %}>Ubicaciones y Acopio</a>
-                {% endif %}
-                {% if es_logistica %}
-                    <a href="{% url 'panel_logistica' %}" {% if 'logistica' in request.path %}class="is-active" aria-current="page"{% endif %}>Logística y Despacho</a>
-                {% endif %}
-                {% if es_admin %}
-                    <a href="{% url 'gestionar_usuarios_roles' %}" {% if 'gestion/usuarios' in request.path %}class="is-active" aria-current="page"{% endif %}>Usuarios y Roles</a>
-                    <a href="{% url 'panel_desbloqueo' %}" {% if 'desbloqueo' in request.path %}class="is-active" aria-current="page"{% endif %}>Panel de Desbloqueo</a>
-                    <a href="/admin/">Django Admin</a>
-                {% endif %}
-            </nav>
+        <aside class="ops-sidebar" id="ops-sidebar" aria-label="Centro de Operaciones HandRed">
+            <div class="ops-sidebar__top">
+                <div class="ops-sidebar__brand-row">
+                    <a href="{% url 'home' %}" class="ops-brand" aria-label="HandRed Inicio" style="--logo-h: 41px;">
+                        {% include 'includes/_logo.html' %}
+                    </a>
+                    <button type="button" class="ops-sidebar__close" id="ops-sidebar-close" aria-label="Cerrar menú">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </div>
 
-            <div class="topbar-auth">
+                <nav class="branched-menu" id="handredBranchedMenu" aria-label="Navegación principal">
+                    <span class="branched-menu__marker" aria-hidden="true"></span>
+
+                    <div class="branched-menu__section">
+                        <button type="button" class="branched-menu__head" aria-expanded="false">
+                            <span>Operaciones</span>
+                            <svg class="branched-menu__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                        <div class="branched-menu__body">
+                            <div class="branched-menu__fold">
+                                <div class="branched-menu__tree">
+                                    {% if es_gestor %}
+                                    <a href="{% url 'gestionar_emergencias' %}" class="branched-menu__item" {% if 'emergencias' in request.path or 'catastrofes/' in request.path %}data-active aria-current="page"{% endif %}>
+                                        <span class="branched-menu__icon" aria-hidden="true">
+                                            <svg width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                                        </span>
+                                        <span class="branched-menu__label">Emergencias</span>
+                                    </a>
+                                    {% else %}
+                                    <a href="{% url 'home' %}" class="branched-menu__item" {% if request.resolver_match.url_name == 'home' or request.path == '/' %}data-active aria-current="page"{% endif %}>
+                                        <span class="branched-menu__icon" aria-hidden="true">
+                                            <svg width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                                        </span>
+                                        <span class="branched-menu__label">Emergencias</span>
+                                    </a>
+                                    {% endif %}
+                                    {% if is_auth %}
+                                    <a href="{% url 'mis_donaciones' %}" class="branched-menu__item" {% if 'mis-donaciones' in request.path or 'donaciones/' in request.path %}data-active aria-current="page"{% endif %}>
+                                        <span class="branched-menu__icon" aria-hidden="true">
+                                            <svg width="16" height="16" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                                        </span>
+                                        <span class="branched-menu__label">Mis Donaciones</span>
+                                    </a>
+                                    <a href="{% url 'listar_ubicaciones' %}" class="branched-menu__item" {% if 'ubicaciones' in request.path %}data-active aria-current="page"{% endif %}>
+                                        <span class="branched-menu__icon" aria-hidden="true">
+                                            <svg width="16" height="16" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+                                        </span>
+                                        <span class="branched-menu__label">Ubicaciones y Acopio</span>
+                                    </a>
+                                    {% endif %}
+                                    {% if es_logistica %}
+                                    <a href="{% url 'panel_logistica' %}" class="branched-menu__item" {% if 'logistica' in request.path %}data-active aria-current="page"{% endif %}>
+                                        <span class="branched-menu__icon" aria-hidden="true">
+                                            <svg width="16" height="16" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                                        </span>
+                                        <span class="branched-menu__label">Logística y Despacho</span>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if es_admin %}
+                    <div class="branched-menu__section">
+                        <button type="button" class="branched-menu__head" aria-expanded="false">
+                            <span>Administración</span>
+                            <svg class="branched-menu__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                        <div class="branched-menu__body">
+                            <div class="branched-menu__fold">
+                                <div class="branched-menu__tree">
+                                    <a href="{% url 'gestionar_usuarios_roles' %}" class="branched-menu__item" {% if 'gestion/usuarios' in request.path %}data-active aria-current="page"{% endif %}>
+                                        <span class="branched-menu__icon" aria-hidden="true">
+                                            <svg width="16" height="16" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                        </span>
+                                        <span class="branched-menu__label">Usuarios y Roles</span>
+                                    </a>
+                                    <a href="{% url 'panel_desbloqueo' %}" class="branched-menu__item" {% if 'desbloqueo' in request.path %}data-active aria-current="page"{% endif %}>
+                                        <span class="branched-menu__icon" aria-hidden="true">
+                                            <svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+                                        </span>
+                                        <span class="branched-menu__label">Panel de Desbloqueo</span>
+                                    </a>
+                                    <a href="/admin/" class="branched-menu__item" {% if '/admin/' in request.path %}data-active aria-current="page"{% endif %}>
+                                        <span class="branched-menu__icon" aria-hidden="true">
+                                            <svg width="16" height="16" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                                        </span>
+                                        <span class="branched-menu__label">Panel Avanzado</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </nav>
+            </div>
+
+            <div class="ops-sidebar__bottom">
+                <div class="ops-status-card">
+                    <span class="ops-status-card__eyebrow">Rol Operativo</span>
+                    <div class="ops-status-card__role">
+                        <span class="ops-status-card__dot" aria-hidden="true"></span>
+                        <span>{{ user.perfil.rol|default:rol_activo|default:"ADMINISTRADOR" }}</span>
+                    </div>
+                </div>
+
                 {% if is_auth %}
-                    <span class="role-chip">
-                        <span class="status__dot" aria-hidden="true"></span>
-                        {{ user }} · <strong>{{ rol_activo }}</strong>
-                    </span>
                     <form method="POST" action="{% url 'logout' %}" style="margin: 0;">
                         {% csrf_token %}
-                        <button type="submit" class="btn-topbar btn-topbar--danger" title="Cerrar sesión">
-                            Salir
+                        <button type="submit" class="ops-logout-btn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                            <span>Cerrar Sesión</span>
                         </button>
                     </form>
                 {% else %}
-                    <span class="status"><span class="status__dot" aria-hidden="true"></span>Sistema operativo</span>
+                    <a href="{% url 'login' %}" class="ops-logout-btn">Iniciar Sesión</a>
                 {% endif %}
             </div>
+        </aside>
+        {% endblock %}
+
+        <div class="ops-main">
+            <header class="ops-topbar">
+                <div class="ops-topbar__left">
+                    <button type="button" class="ops-hamburger" id="ops-hamburger" aria-label="Abrir menú operativo" aria-expanded="false" aria-controls="ops-sidebar">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/></svg>
+                    </button>
+
+                    <label class="ops-search" for="ops-live-search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input
+                            type="search"
+                            id="ops-live-search"
+                            class="ops-search__input"
+                            placeholder="Filtrar envíos, centros o registros..."
+                            autocomplete="off"
+                            aria-label="Filtrar elementos visibles en la vista actual"
+                        >
+                    </label>
+                </div>
+
+                <div class="ops-topbar__right">
+                    <div class="ops-user-chip">
+                        <span class="ops-user-chip__avatar" data-initials-from="{{ request.user.username|default:user }}" aria-hidden="true">
+                            {{ request.user.username|default:user|slice:":2"|upper }}
+                        </span>
+                        <div class="ops-user-chip__meta">
+                            <strong>{{ request.user.username|default:user }}</strong>
+                            <small>{% if request.user.is_authenticated and request.user.email %}{{ request.user.email }}{% else %}{{ rol_activo|default:"VISITANTE" }}{% endif %}</small>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="shell">
+                <div class="ops-search-empty" id="ops-search-empty" role="status">
+                    <span>No se encontraron registros visibles para "<strong id="ops-search-term"></strong>".</span>
+                    <button type="button" id="ops-search-clear" class="ops-logout-btn" style="width:auto; padding:6px 12px; font-size:12px;">Limpiar búsqueda</button>
+                </div>
+                {% block contenido %}{% block content %}{% endblock %}{% endblock %}
+            </main>
+
+            {% block footer %}
+            <footer class="site-foot">
+                <div>HandRed · Gestión de ayuda humanitaria y resiliencia climática</div>
+                <div class="foot-badges">
+                    <span class="foot-badge">Sesión activa: <strong>{{ sesion_contador_visitas|default:1 }} interacciones</strong></span>
+                    {% if sesion_ultima_ubicacion %}
+                        <span class="foot-badge">Último centro visto: <strong>{{ sesion_ultima_ubicacion }}</strong></span>
+                    {% endif %}
+                    <span class="foot-badge">Cookies: <strong data-cookie-status-badge>{{ cookie_consent|default:"Pendiente" }}</strong></span>
+                </div>
+            </footer>
+            {% endblock %}
         </div>
-    </header>
-    {% endblock %}
+    </div>
 
-    <!-- Contenido de cada pantalla -->
-    <main class="shell">
-        {% block contenido %}{% block content %}{% endblock %}{% endblock %}
-    </main>
-
-    {% block footer %}
-    <footer class="site-foot">
-        <div>HandRed · Gestión de ayuda humanitaria y resiliencia climática (ODS 11 y ODS 13)</div>
-        <div class="foot-badges">
-            <span class="foot-badge">Sesión activa: <strong>{{ sesion_contador_visitas|default:1 }} interacciones</strong></span>
-            {% if sesion_ultima_ubicacion %}
-                <span class="foot-badge">Último centro visto: <strong>{{ sesion_ultima_ubicacion }}</strong></span>
-            {% endif %}
-            <span class="foot-badge">Cookies: <strong data-cookie-status-badge>{{ cookie_consent|default:"Pendiente" }}</strong></span>
-        </div>
-    </footer>
-    {% endblock %}
-
-    <!-- Modal GDPR de Consentimiento de Cookies + Botón Flotante de Diagnóstico -->
     {% include 'includes/_cookie_modal.html' %}
+
+    <script>
+    (function () {
+        var sidebar = document.getElementById('ops-sidebar');
+        var hamburger = document.getElementById('ops-hamburger');
+        var closeBtn = document.getElementById('ops-sidebar-close');
+        var backdrop = document.getElementById('ops-backdrop');
+
+        function setDrawer(open) {
+            if (!sidebar || !hamburger) return;
+            sidebar.classList.toggle('is-open', open);
+            hamburger.setAttribute('aria-expanded', String(open));
+            if (backdrop) {
+                backdrop.classList.toggle('is-visible', open);
+                backdrop.setAttribute('aria-hidden', String(!open));
+            }
+            if (!open && document.activeElement && sidebar.contains(document.activeElement)) {
+                hamburger.focus();
+            }
+        }
+
+        if (hamburger) {
+            hamburger.addEventListener('click', function () {
+                setDrawer(!sidebar.classList.contains('is-open'));
+            });
+        }
+        if (closeBtn) {
+            closeBtn.addEventListener('click', function () { setDrawer(false); });
+        }
+        if (backdrop) {
+            backdrop.addEventListener('click', function () { setDrawer(false); });
+        }
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && sidebar && sidebar.classList.contains('is-open')) {
+                setDrawer(false);
+            }
+        });
+
+        // Cálculo limpio de iniciales en avatares
+        function getInitials(text) {
+            var clean = (text || '').trim();
+            if (!clean) return 'HR';
+            var parts = clean.split(/[\s._-]+/).filter(Boolean);
+            if (parts.length >= 2) {
+                return (parts[0][0] + parts[1][0]).toUpperCase();
+            }
+            return clean.slice(0, 2).toUpperCase();
+        }
+        document.querySelectorAll('[data-initials-from]').forEach(function (el) {
+            el.textContent = getInitials(el.getAttribute('data-initials-from'));
+        });
+
+        // Filtro en tiempo real sobre elementos visibles de la vista actual
+        var searchInput = document.getElementById('ops-live-search');
+        var emptyBanner = document.getElementById('ops-search-empty');
+        var emptyTerm = document.getElementById('ops-search-term');
+        var clearBtn = document.getElementById('ops-search-clear');
+
+        function normalize(str) {
+            return (str || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function applyOpsFilter() {
+            if (!searchInput) return;
+            var q = normalize(searchInput.value.trim());
+            var customItems = document.querySelectorAll('[data-search-item]');
+            var targets = customItems.length
+                ? customItems
+                : document.querySelectorAll('main.shell .data-table tbody tr');
+
+            var visibleCount = 0;
+            targets.forEach(function (el) {
+                if (el.hasAttribute('data-search-ignore')) return;
+                var haystack = normalize(el.getAttribute('data-search-text') || el.textContent);
+                var match = !q || haystack.indexOf(q) !== -1;
+                el.style.display = match ? '' : 'none';
+                if (match) visibleCount += 1;
+            });
+
+            if (emptyBanner && emptyTerm) {
+                var showEmpty = Boolean(q && targets.length > 0 && visibleCount === 0);
+                emptyBanner.classList.toggle('is-visible', showEmpty);
+                emptyTerm.textContent = searchInput.value.trim();
+            }
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener('input', applyOpsFilter);
+        }
+        if (clearBtn && searchInput) {
+            clearBtn.addEventListener('click', function () {
+                searchInput.value = '';
+                applyOpsFilter();
+                searchInput.focus();
+            });
+        }
+    })();
+    </script>
+
+    <script>
+    (function () {
+        const menu = document.getElementById('handredBranchedMenu');
+        if (!menu) return;
+        const PAD = 6, ROW_H = 38, INDENT = 38, TRUNK = 14, R = 10, NS = 'http://www.w3.org/2000/svg';
+        const rowY = (k) => PAD + k * ROW_H + ROW_H / 2;
+        const marker = menu.querySelector('.branched-menu__marker');
+        const sections = [...menu.querySelectorAll('.branched-menu__section')];
+        const allReaches = [];
+        const syncMarker = () => {
+            const target = sections.find((s) => s.querySelector('[data-active]')) || sections.find((s) => s.hasAttribute('data-open')) || sections[0];
+            const head = target && target.querySelector('.branched-menu__head');
+            if (marker && head) { marker.style.top = (head.offsetTop + (head.offsetHeight - 16) / 2) + 'px'; marker.setAttribute('data-on', ''); }
+        };
+        sections.forEach((sec, idx) => {
+            const head = sec.querySelector('.branched-menu__head'), tree = sec.querySelector('.branched-menu__tree'), kids = [...sec.querySelectorAll('.branched-menu__item')];
+            if (!tree || !kids.length) return;
+            const bodyH = PAD * 2 + kids.length * ROW_H;
+            tree.style.height = bodyH + 'px';
+            const svg = document.createElementNS(NS, 'svg');
+            svg.setAttribute('class', 'branched-menu__lines'); svg.setAttribute('width', String(INDENT)); svg.setAttribute('height', String(bodyH));
+            const mk = (cls, d) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('class', cls); p.setAttribute('d', d); return p; };
+            svg.appendChild(mk('branched-menu__base', `M ${TRUNK} 0 V ${rowY(kids.length - 1) - R}`));
+            kids.forEach((item, k) => {
+                const y = rowY(k);
+                svg.appendChild(mk('branched-menu__base', `M ${TRUNK} ${y - R} A ${R} ${R} 0 0 0 ${TRUNK + R} ${y} H ${INDENT - 8}`));
+                const reach = mk('branched-menu__reach', `M ${TRUNK} 0 V ${y - R} A ${R} ${R} 0 0 0 ${TRUNK + R} ${y} H ${INDENT - 8}`);
+                svg.appendChild(reach);
+                const len = reach.getTotalLength();
+                reach.style.strokeDasharray = len;
+                reach.style.strokeDashoffset = item.hasAttribute('data-active') ? 0 : len;
+                allReaches.push({ item, reach, len });
+                item.addEventListener('click', () => {
+                    allReaches.forEach((r) => { r.item.removeAttribute('data-active'); r.reach.style.strokeDashoffset = r.len; });
+                    item.setAttribute('data-active', ''); reach.style.strokeDashoffset = 0; syncMarker();
+                });
+            });
+            tree.prepend(svg);
+            const hasActive = kids.some((i) => i.hasAttribute('data-active'));
+            if (hasActive || (!sections.some((s) => s.querySelector('[data-active]')) && idx === 0)) {
+                sec.setAttribute('data-open', ''); if (head) head.setAttribute('aria-expanded', 'true');
+            }
+            if (head) head.addEventListener('click', () => {
+                const open = sec.toggleAttribute('data-open'); head.setAttribute('aria-expanded', String(open));
+                syncMarker(); setTimeout(syncMarker, 310);
+            });
+        });
+        syncMarker();
+    })();
+    </script>
+
+    <script>
+    (function () {
+        function traducirPlaceholdersSelect(root) {
+            const selects = (root || document).querySelectorAll('select');
+            selects.forEach(function (sel) {
+                const label = sel.id ? document.querySelector(`label[for="${sel.id}"]`) : null;
+                const labelTxt = (label ? label.textContent : '').toLowerCase();
+                const nameOrId = ((sel.name || '') + ' ' + (sel.id || '')).toLowerCase();
+
+                Array.from(sel.options).forEach(function (opt) {
+                    if (opt.value !== '') return;
+                    const txt = opt.textContent.trim();
+                    if (/^(-\s*select an option\s*-|select an option|-{3,})$/i.test(txt)) {
+                        if (sel.name === 'tipo' || sel.id === 'id_tipo' || labelTxt.includes('tipo de catástrofe')) {
+                            opt.textContent = 'Selecciona un tipo de catástrofe';
+                        } else if (sel.name === 'ubicacion_territorial' || sel.id === 'id_ubicacion_territorial' || labelTxt.includes('ubicación territorial')) {
+                            opt.textContent = 'Selecciona una ubicación territorial';
+                        } else if (nameOrId.includes('rol')) {
+                            opt.textContent = 'Selecciona un rol';
+                        } else {
+                            opt.textContent = 'Selecciona una opción';
+                        }
+                    }
+                });
+            });
+        }
+        window.handredTraducirPlaceholdersSelect = traducirPlaceholdersSelect;
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () { traducirPlaceholdersSelect(document); });
+        } else {
+            traducirPlaceholdersSelect(document);
+        }
+    })();
+    </script>
+
     {% block scripts %}{% endblock %}
 </body>
 </html>

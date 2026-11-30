@@ -1,12 +1,71 @@
 {% extends 'ubicaciones/base.html' %}
+{% load static %}
 
 {% block titulo %}{{ titulo }}{% endblock %}
 
 {% block contenido %}
-<div class="form-page" style="max-width: 640px;">
-    <a href="{% url 'home' %}" class="back-link">
+<style>
+.hr-region-comuna-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+@media (max-width: 640px) {
+    .hr-region-comuna-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.cat-form-scope .input,
+.cat-form-scope select.input,
+.hr-select-clean {
+    width: 100%;
+    min-height: 45px;
+    height: auto;
+    border-radius: 14px;
+    border: 1px solid rgba(51, 55, 69, 0.16);
+    padding: 11px 14px;
+    color: #333745;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    background-color: #FFFFFF;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease, background-color 0.16s ease;
+}
+.cat-form-scope select.input,
+select.hr-select-clean {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23333745' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 40px;
+    cursor: pointer;
+}
+.cat-form-scope .input:focus,
+.cat-form-scope select.input:focus,
+.hr-select-clean:focus {
+    outline: none;
+    border-color: #333745;
+    box-shadow: 0 0 0 3px rgba(51, 55, 69, 0.12);
+}
+.cat-form-scope select:disabled,
+.hr-select-clean:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    background-color: #F5F6F8;
+    color: #5E6878;
+    border-color: rgba(51, 55, 69, 0.12);
+}
+.cat-form-scope .field--error .hr-select-clean {
+    border-color: #C84B43;
+    background-color: #FFF8F7;
+}
+</style>
+
+<div class="form-page" style="max-width: 720px; margin: 0 auto;">
+    <a href="{% url 'gestionar_emergencias' %}" class="back-link" style="display:inline-flex; align-items:center; gap:6px; margin-bottom:16px; color:#556070; font-weight:600; text-decoration:none;">
         <svg class="icon icon--sm"><use href="#i-arrow-left"/></svg>
-        Volver al mapa de emergencias
+        Volver a Gestión de Emergencias
     </a>
 
     {% if messages %}
@@ -19,9 +78,9 @@
     </div>
     {% endif %}
 
-    <section class="card">
+    <section class="card" style="border-radius: 24px; border: 1px solid rgba(51,55,69,0.06);">
         <header class="card__head">
-            <span class="icon-tile">
+            <span class="icon-tile" style="background:#FFF3F2; color:#C84B43; border-radius:14px;">
                 {% if modo_edicion %}
                     <svg class="icon icon--lg"><use href="#i-pencil"/></svg>
                 {% else %}
@@ -29,12 +88,12 @@
                 {% endif %}
             </span>
             <div>
-                <h1>{{ titulo }}</h1>
-                <p>Gestión de alertas sísmicas, climáticas y forestales (ODS 11 y ODS 13)</p>
+                <h1 style="color:#333745;">{{ titulo }}</h1>
+                <p style="color:#64748B;">Gestión de alertas sísmicas, climáticas y forestales</p>
             </div>
         </header>
 
-        <form method="POST" novalidate>
+        <form method="POST" novalidate id="formCatastrofe" class="cat-form-scope">
             {% csrf_token %}
             <div class="card__body">
                 {% if form.non_field_errors %}
@@ -45,35 +104,248 @@
                 {% endif %}
 
                 {% for field in form %}
-                <div class="field{% if field.errors %} field--error{% endif %}">
-                    <label for="{{ field.id_for_label }}">
-                        {{ field.label }}{% if field.field.required %}<span class="req" aria-hidden="true">*</span>{% endif %}
-                    </label>
-                    {{ field }}
-                    {% if field.help_text %}
-                        <p class="field__hint">{{ field.help_text }}</p>
-                    {% endif %}
-                    {% for error in field.errors %}
-                        <p class="field__error">
+                    {% if field.name == 'ubicacion' %}
+                    <div class="field{% if field.errors %} field--error{% endif %}" id="ubicacionFieldWrapper">
+                        <input type="hidden" name="{{ field.html_name }}" id="{{ field.id_for_label }}" value="{{ field.value|default_if_none:'' }}">
+                        <div class="hr-region-comuna-grid">
+                            <div>
+                                <label for="selectRegionChile" style="color:#333745; font-weight:600;">
+                                    Región<span class="req" aria-hidden="true">*</span>
+                                </label>
+                                <select id="selectRegionChile" class="hr-select-clean" aria-label="Región" required>
+                                    <option value="">Selecciona una región</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="selectComunaChile" style="color:#333745; font-weight:600;">
+                                    Comuna<span class="req" aria-hidden="true">*</span>
+                                </label>
+                                <select id="selectComunaChile" class="hr-select-clean" aria-label="Comuna" disabled required>
+                                    <option value="">Primero selecciona una región</option>
+                                </select>
+                            </div>
+                        </div>
+                        <p class="field__error" id="ubicacionClientError" style="display:none;">
                             <svg class="icon icon--sm"><use href="#i-circle-alert"/></svg>
-                            {{ error }}
+                            <span></span>
                         </p>
-                    {% endfor %}
-                </div>
+                        {% for error in field.errors %}
+                            <p class="field__error">
+                                <svg class="icon icon--sm"><use href="#i-circle-alert"/></svg>
+                                {{ error }}
+                            </p>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="field{% if field.errors %} field--error{% endif %}">
+                        <label for="{{ field.id_for_label }}" style="color:#333745; font-weight:600;">
+                            {{ field.label }}{% if field.field.required %}<span class="req" aria-hidden="true">*</span>{% endif %}
+                        </label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <p class="field__hint">{{ field.help_text }}</p>
+                        {% endif %}
+                        {% for error in field.errors %}
+                            <p class="field__error">
+                                <svg class="icon icon--sm"><use href="#i-circle-alert"/></svg>
+                                {{ error }}
+                            </p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
                 {% endfor %}
             </div>
 
             <div class="card__foot">
-                <a href="{% url 'home' %}" class="btn btn--ghost">
+                <a href="{% url 'gestionar_emergencias' %}" class="btn btn--ghost" style="border-radius:999px; padding:10px 18px;">
                     <svg class="icon"><use href="#i-x"/></svg>
                     Cancelar
                 </a>
                 <button type="submit" class="btn btn--primary">
                     <svg class="icon"><use href="#i-save"/></svg>
-                    Guardar Emergencia
+                    {% if modo_edicion %}Guardar Cambios{% else %}Publicar Emergencia{% endif %}
                 </button>
             </div>
         </form>
     </section>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/chile_regiones_comunas.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('formCatastrofe');
+    const hiddenUbicacion = document.getElementById('id_ubicacion');
+    const selectRegion = document.getElementById('selectRegionChile');
+    const selectComuna = document.getElementById('selectComunaChile');
+    const wrapper = document.getElementById('ubicacionFieldWrapper');
+    const clientErr = document.getElementById('ubicacionClientError');
+
+    if (!form || !hiddenUbicacion || !selectRegion || !selectComuna) return;
+
+    const regiones = Array.isArray(window.CHILE_REGIONES) ? window.CHILE_REGIONES : [];
+    const comunasPorRegion = window.CHILE_COMUNAS_POR_REGION || {};
+
+    function normText(s) {
+        return String(s || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .trim();
+    }
+
+    function resolveRegionKey(rawRegion) {
+        if (!rawRegion) return '';
+        if (comunasPorRegion[rawRegion]) return rawRegion;
+        const cleaned = rawRegion.replace(/^regi[oó]n\s+(del?\s+)?/i, '').trim();
+        const target = normText(cleaned);
+        if (!target) return '';
+        return regiones.find(function (r) {
+            const rn = normText(r);
+            return rn === target || rn.includes(target) || target.includes(rn);
+        }) || '';
+    }
+
+    function findComunaInRegion(regionKey, rawComuna) {
+        const list = comunasPorRegion[regionKey] || [];
+        if (!rawComuna) return '';
+        const exact = list.find(function (c) { return c === rawComuna; });
+        if (exact) return exact;
+        const target = normText(rawComuna);
+        return list.find(function (c) { return normText(c) === target; }) || '';
+    }
+
+    function setClientError(msg) {
+        if (!wrapper || !clientErr) return;
+        const span = clientErr.querySelector('span');
+        if (msg) {
+            if (span) span.textContent = msg;
+            clientErr.style.display = 'flex';
+            wrapper.classList.add('field--error');
+        } else {
+            if (span) span.textContent = '';
+            clientErr.style.display = 'none';
+            wrapper.classList.remove('field--error');
+        }
+    }
+
+    function poblarRegiones() {
+        selectRegion.innerHTML = '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Selecciona una región';
+        selectRegion.appendChild(placeholder);
+
+        regiones.forEach(function (region) {
+            const opt = document.createElement('option');
+            opt.value = region;
+            opt.textContent = region;
+            selectRegion.appendChild(opt);
+        });
+    }
+
+    function poblarComunas(regionKey, preselectedComuna) {
+        selectComuna.innerHTML = '';
+        if (!regionKey || !comunasPorRegion[regionKey]) {
+            selectComuna.disabled = true;
+            const optWait = document.createElement('option');
+            optWait.value = '';
+            optWait.textContent = 'Primero selecciona una región';
+            selectComuna.appendChild(optWait);
+            return;
+        }
+
+        selectComuna.disabled = false;
+        const optPlaceholder = document.createElement('option');
+        optPlaceholder.value = '';
+        optPlaceholder.textContent = 'Selecciona una comuna';
+        selectComuna.appendChild(optPlaceholder);
+
+        comunasPorRegion[regionKey].forEach(function (comuna) {
+            const opt = document.createElement('option');
+            opt.value = comuna;
+            opt.textContent = comuna;
+            if (preselectedComuna && comuna === preselectedComuna) {
+                opt.selected = true;
+            }
+            selectComuna.appendChild(opt);
+        });
+    }
+
+    function syncHiddenUbicacion() {
+        const reg = selectRegion.value;
+        const com = selectComuna.value;
+        if (reg && com) {
+            hiddenUbicacion.value = com + ', ' + reg;
+            setClientError('');
+        } else {
+            hiddenUbicacion.value = '';
+        }
+    }
+
+    poblarRegiones();
+
+    // Modo edición / reenvío: lee el valor inicial ("Comuna, Región")
+    const valorInicial = (hiddenUbicacion.value || '').trim();
+    if (valorInicial) {
+        const parts = valorInicial.split(',').map(function (p) { return p.trim(); }).filter(Boolean);
+        let rawComuna = parts[0] || '';
+        let rawRegion = parts.length > 1 ? parts.slice(1).join(', ') : '';
+
+        let matchedRegion = resolveRegionKey(rawRegion);
+        let matchedComuna = matchedRegion ? findComunaInRegion(matchedRegion, rawComuna) : '';
+
+        // Respaldo si solo venía el nombre de la comuna (sin región)
+        if (!matchedRegion && rawComuna) {
+            for (let i = 0; i < regiones.length; i++) {
+                const candidate = findComunaInRegion(regiones[i], rawComuna);
+                if (candidate) {
+                    matchedRegion = regiones[i];
+                    matchedComuna = candidate;
+                    break;
+                }
+            }
+        }
+
+        if (matchedRegion) {
+            selectRegion.value = matchedRegion;
+            poblarComunas(matchedRegion, matchedComuna);
+            if (matchedComuna) {
+                selectComuna.value = matchedComuna;
+                hiddenUbicacion.value = matchedComuna + ', ' + matchedRegion;
+            }
+        } else {
+            poblarComunas('', '');
+        }
+    } else {
+        poblarComunas('', '');
+    }
+
+    selectRegion.addEventListener('change', function () {
+        poblarComunas(selectRegion.value, '');
+        syncHiddenUbicacion();
+    });
+
+    selectComuna.addEventListener('change', function () {
+        syncHiddenUbicacion();
+    });
+
+    form.addEventListener('submit', function (e) {
+        if (!selectRegion.value) {
+            e.preventDefault();
+            setClientError('Selecciona una región de Chile para continuar.');
+            selectRegion.focus();
+            return;
+        }
+        if (!selectComuna.value) {
+            e.preventDefault();
+            setClientError('Selecciona una comuna perteneciente a la región elegida.');
+            selectComuna.focus();
+            return;
+        }
+        syncHiddenUbicacion();
+    });
+});
+</script>
 {% endblock %}

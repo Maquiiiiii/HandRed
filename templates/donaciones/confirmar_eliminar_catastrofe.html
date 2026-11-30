@@ -27,9 +27,9 @@
                 <div class="alert alert--error" role="alert">
                     <svg class="icon"><use href="#i-triangle-alert"/></svg>
                     <span>
-                        <strong>Protección de Integridad Referencial (PROTECT):</strong>
+                        <strong>Registro protegido:</strong>
                         Esta emergencia registra <strong>{{ total_donaciones }} donación(es)</strong>.
-                        El motor relacional impedirá su eliminación para resguardar la trazabilidad contable y humanitaria.
+                        El sistema resguarda su eliminación para proteger la trazabilidad contable y humanitaria.
                     </span>
                 </div>
                 {% else %}
@@ -45,7 +45,7 @@
                     <svg class="icon"><use href="#i-x"/></svg>
                     Cancelar
                 </a>
-                <button type="submit" class="btn btn--primary" style="background: var(--warn); border-color: var(--warn-strong);">
+                <button type="submit" class="btn btn-action--danger" style="border-radius: 999px; padding: 10px 20px; height: auto;">
                     <svg class="icon"><use href="#i-trash"/></svg>
                     Confirmar Eliminación
                 </button>

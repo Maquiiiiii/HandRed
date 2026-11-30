@@ -1,0 +1,169 @@
+<style>
+    /* Shared auth panel: no page-specific selectors or inherited type metrics. */
+    .auth-visual-panel,
+    .auth-visual-panel * { box-sizing: border-box; }
+
+    .auth-visual-panel {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        isolation: isolate;
+        width: 100%;
+        min-width: 0;
+        height: 100dvh;
+        margin: 0;
+        padding: 40px 44px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 40px;
+        overflow: hidden;
+        background: #20392f;
+        color: #fff;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.5;
+        letter-spacing: normal;
+        text-align: left;
+    }
+
+    .auth-visual-panel::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: linear-gradient(180deg, rgba(10,27,22,.32), rgba(10,27,22,.08) 30%, rgba(10,27,22,.83));
+    }
+
+    .auth-visual-photo {
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+    }
+
+    .auth-visual-badge {
+        align-self: flex-start;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 8px 12px;
+        border: 1px solid #ffffff40;
+        border-radius: 99px;
+        background: #102a2266;
+        backdrop-filter: blur(12px);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 400;
+        line-height: 15px;
+    }
+
+    .auth-visual-badge-dot {
+        flex: 0 0 6px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #a7f3d0;
+    }
+
+    .auth-visual-copy { margin: 0; padding: 0; }
+    .auth-visual-title {
+        max-width: 380px;
+        margin: 0 0 16px;
+        padding: 0;
+        color: #fff;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 38px;
+        font-weight: 500;
+        line-height: 1.15;
+        letter-spacing: -.035em;
+        text-wrap: balance;
+    }
+
+    .auth-visual-description {
+        max-width: 300px;
+        margin: 0;
+        padding: 0;
+        color: #e3eee8;
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    .auth-visual-cards {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 12px;
+        margin: 24px 0 0;
+        padding: 0;
+    }
+
+    .auth-visual-card {
+        min-width: 0;
+        margin: 0;
+        padding: 16px;
+        border-radius: 16px;
+        background: #ffffffeb;
+        color: #173429;
+        backdrop-filter: blur(16px);
+    }
+    .auth-visual-card--community { background: #e2eed8eb; }
+    .auth-visual-card svg {
+        display: block;
+        width: 20px;
+        height: 20px;
+        margin: 0 0 12px;
+        padding: 0;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .auth-visual-card strong {
+        display: block;
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.5;
+    }
+    .auth-visual-card small {
+        display: block;
+        margin: 4px 0 0;
+        color: #456053;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    @media (max-width: 899px) {
+        .auth-visual-panel { display: none; }
+    }
+</style>
+
+<aside class="auth-visual-panel" aria-label="La red de ayuda HandRed">
+    <img class="auth-visual-photo" src="https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&amp;fit=crop&amp;w=1100&amp;q=85" alt="Voluntariado organizando ayuda comunitaria" decoding="async" referrerpolicy="no-referrer">
+    <div class="auth-visual-badge">
+        <span class="auth-visual-badge-dot" aria-hidden="true"></span>
+        Red Humanitaria Chile · ODS 11 &amp; 13
+    </div>
+    <div class="auth-visual-copy">
+        <h2 class="auth-visual-title">La ayuda empieza contigo</h2>
+        <p class="auth-visual-description">Personas que donan. Comunidades que se levantan. Una red que nos conecta.</p>
+        <div class="auth-visual-cards">
+            <div class="auth-visual-card">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z"/><path d="m8 12 3 3 5-6"/></svg>
+                <strong>Aportes trazables</strong>
+                <small>Del aporte a la entrega</small>
+            </div>
+            <div class="auth-visual-card auth-visual-card--community">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                <strong>Ayuda en Chile</strong>
+                <small>Conexión con tu comunidad</small>
+            </div>
+        </div>
+    </div>
+</aside>

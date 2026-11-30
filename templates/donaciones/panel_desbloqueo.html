@@ -13,7 +13,7 @@
     .kpi-card {
         background: var(--surface);
         border: 1px solid var(--line);
-        border-radius: var(--radius-md);
+        border-radius: var(--radius);
         padding: 18px 20px;
         display: flex;
         flex-direction: column;
@@ -31,7 +31,7 @@
         font-family: 'Space Grotesk', sans-serif;
         font-size: 28px;
         font-weight: 700;
-        color: var(--text-1);
+        color: var(--text);
         line-height: 1.1;
     }
     .kpi-card--danger {
@@ -91,17 +91,19 @@
         padding: 8px 14px;
         border-radius: var(--radius-sm);
         font-size: 13px;
-        font-weight: 700;
-        background: #059669;
-        color: #ffffff;
-        border: 1px solid #047857;
+        font-weight: 600;
+        background: #333745;
+        color: #FFFFFF;
+        border: 1px solid #333745;
         cursor: pointer;
-        transition: background 0.15s ease, transform 0.1s ease;
+        transition: all 0.2s ease;
         font-family: inherit;
     }
     .btn-unban:hover {
-        background: #047857;
+        background: #252833;
+        border-color: #252833;
         transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(51, 55, 69, 0.14);
     }
     .scale-legend {
         display: flex;
@@ -110,7 +112,7 @@
         padding: 14px 18px;
         background: var(--surface);
         border: 1px solid var(--line);
-        border-radius: var(--radius-md);
+        border-radius: var(--radius);
         margin-bottom: 24px;
         font-size: 13px;
         align-items: center;
@@ -129,20 +131,18 @@
 {% endblock %}
 
 {% block contenido %}
-<!-- Ruta de navegación -->
 <nav class="breadcrumb" aria-label="Ruta">
     <span>Seguridad y Administración</span>
     <svg class="icon icon--sm"><use href="#i-chevron-right"/></svg>
-    <span aria-current="page">Panel de Desbloqueo Antifuerza Bruta</span>
+    <span aria-current="page">Panel de Desbloqueo de Cuentas</span>
 </nav>
 
-<!-- Cabecera de la sección -->
 <section class="page-head">
     <div class="page-head__title">
         <span class="icon-tile"><svg class="icon icon--lg"><use href="#i-triangle-alert"/></svg></span>
         <div>
-            <h1>Panel de Desbaneo y Gestión de Seguridad</h1>
-            <p>Exclusivo para Superadmin / Administrador · Control y restablecimiento de cuentas bloqueadas por fuerza bruta</p>
+            <h1>Panel de Desbloqueo y Seguridad</h1>
+            <p>Exclusivo para Administradores · Control y restablecimiento de cuentas bloqueadas por seguridad</p>
         </div>
     </div>
     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -150,12 +150,11 @@
             <span>Gestión de Usuarios y Roles</span>
         </a>
         <a href="/admin/Aplicacion/loginsecurityaudit/" class="btn btn--ghost">
-            <span>Ver Auditoría en Django Admin</span>
+            <span>Ver Historial Administrativo</span>
         </a>
     </div>
 </section>
 
-<!-- Mensajes de confirmación / alerta -->
 {% if messages %}
 <div class="alerts">
     {% for mensaje in messages %}
@@ -171,12 +170,11 @@
 </div>
 {% endif %}
 
-<!-- Resumen KPI de Seguridad -->
 <div class="security-kpis">
     <div class="kpi-card kpi-card--danger">
         <span class="kpi-card__label">Total Usuarios Bloqueados</span>
         <span class="kpi-card__value">{{ total_bloqueados }}</span>
-        <small style="color: var(--text-2); font-size: 12px;">Sanción temporal activa o Permaban</small>
+        <small style="color: var(--text-2); font-size: 12px;">Bloqueo temporal o permanente activo</small>
     </div>
     <div class="kpi-card kpi-card--warning">
         <span class="kpi-card__label">Bloqueos Temporales Activos</span>
@@ -184,9 +182,9 @@
         <small style="color: var(--text-2); font-size: 12px;">Escalones de 20 s, 5 min o 30 min</small>
     </div>
     <div class="kpi-card kpi-card--danger">
-        <span class="kpi-card__label">Baneos Permanentes (Permaban)</span>
+        <span class="kpi-card__label">Bloqueos Permanentes</span>
         <span class="kpi-card__value">{{ total_permanentes }}</span>
-        <small style="color: var(--text-2); font-size: 12px;">12 fallos · Cuenta inactivada (is_active=False)</small>
+        <small style="color: var(--text-2); font-size: 12px;">12 fallos consecutivos · Cuenta inactivada</small>
     </div>
     <div class="kpi-card kpi-card--info">
         <span class="kpi-card__label">En Observación (Previos)</span>
@@ -195,19 +193,17 @@
     </div>
 </div>
 
-<!-- Leyenda de la escala antifuerza bruta -->
 <div class="scale-legend">
-    <strong>Escala Activa de Defensa Login:</strong>
+    <strong>Reglas de Bloqueo por Intentos Fallidos:</strong>
     <span class="scale-step">1° Escalón (3 fallos): <strong>20 segundos</strong></span>
     <span class="scale-step">2° Escalón (6 fallos): <strong>5 minutos</strong></span>
     <span class="scale-step">3° Escalón (9 fallos): <strong>30 minutos</strong></span>
-    <span class="scale-step" style="border-color:#fca5a5; background:#fef2f2; color:#991b1b;">4° Escalón (12 fallos): <strong>Permaban (is_active = False)</strong></span>
+    <span class="scale-step" style="border-color:#fca5a5; background:#fef2f2; color:#991b1b;">4° Escalón (12 fallos): <strong>Bloqueo permanente</strong></span>
 </div>
 
-<!-- Tabla Principal: Usuarios Actualmente Bloqueados (Sanción Temporal o Baneo Permanente) -->
 <section class="panel" style="margin-bottom: 28px;">
     <header class="panel__head">
-        <h2>Usuarios Actualmente Bloqueados (Temporal y Permaban)</h2>
+        <h2>Usuarios Actualmente Bloqueados</h2>
         <span class="badge">{{ usuarios_bloqueados|length }} usuario{{ usuarios_bloqueados|length|pluralize:"s" }} bloqueado{{ usuarios_bloqueados|length|pluralize:"s" }}</span>
     </header>
 
@@ -239,7 +235,7 @@
                     <td><span class="badge">{{ u.rol_display }}</span></td>
                     <td>
                         <span class="fail-counter {% if u.intentos_fallidos >= 12 %}fail-counter--critical{% endif %}">
-                            {{ u.intentos_fallidos }} / 12 fallos
+                            {{ u.intentos_fallidos }} de 12 fallos
                         </span>
                     </td>
                     <td>
@@ -270,7 +266,7 @@
                             <input type="hidden" name="username" value="{{ u.username }}">
                             <button type="submit" class="btn-unban" title="Reiniciar contador a 0, limpiar castigo y reactivar cuenta">
                                 <svg class="icon icon--sm"><use href="#i-circle-check"/></svg>
-                                <span>Desbloquear / Restablecer Usuario</span>
+                                <span>Restablecer Acceso</span>
                             </button>
                         </form>
                     </td>
@@ -283,12 +279,11 @@
     <div class="empty" style="padding: 36px 24px;">
         <span class="empty__icon"><svg class="icon icon--lg"><use href="#i-circle-check"/></svg></span>
         <h3>No hay usuarios bloqueados actualmente</h3>
-        <p>Ninguna cuenta se encuentra bajo sanción temporal activa ni en estado de baneo permanente (Permaban).</p>
+        <p>Ninguna cuenta se encuentra bajo sanción temporal activa ni con bloqueo permanente.</p>
     </div>
     {% endif %}
 </section>
 
-<!-- Tabla Secundaria: Cuentas con Intentos Fallidos Acumulados (Castigo Temporal Expirado) -->
 {% if usuarios_en_observacion %}
 <section class="panel">
     <header class="panel__head">
@@ -315,7 +310,7 @@
                     <td><span class="id-chip">@{{ u.username }}</span></td>
                     <td>{{ u.email }}</td>
                     <td><span class="badge">{{ u.rol_display }}</span></td>
-                    <td><span class="fail-counter">{{ u.intentos_fallidos }} / 12 fallos</span></td>
+                    <td><span class="fail-counter">{{ u.intentos_fallidos }} de 12 fallos</span></td>
                     <td>{{ u.ultimo_fallo|date:"d/m/Y H:i:s"|default:"—" }}</td>
                     <td>
                         <span class="status-pill status-pill--obs">{{ u.estado_actual }}</span>
@@ -328,7 +323,7 @@
                             <input type="hidden" name="username" value="{{ u.username }}">
                             <button type="submit" class="btn-unban">
                                 <svg class="icon icon--sm"><use href="#i-circle-check"/></svg>
-                                <span>Desbloquear / Restablecer Usuario</span>
+                                <span>Restablecer Acceso</span>
                             </button>
                         </form>
                     </td>

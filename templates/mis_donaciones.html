@@ -1,0 +1,358 @@
+{% extends 'ubicaciones/base.html' %}
+
+{% block titulo %}Mis Donaciones{% endblock %}
+
+{% block extra_css %}
+<style>
+    .don-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+    }
+
+    .don-head__title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #333745;
+        margin: 0 0 4px;
+        letter-spacing: -0.025em;
+        line-height: 1.2;
+    }
+
+    .don-head__sub {
+        margin: 0;
+        font-size: 0.925rem;
+        color: #556070;
+        max-width: 68ch;
+    }
+
+    .don-kpis {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 24px;
+    }
+
+    .don-kpi {
+        background: #FFFFFF;
+        border: 1px solid rgba(51, 55, 69, 0.06);
+        border-radius: 24px;
+        padding: 22px 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .don-kpi--featured {
+        background: #333745;
+        border-color: #333745;
+        color: #FFFFFF;
+    }
+
+    .don-kpi__top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .don-kpi__label {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #556070;
+    }
+
+    .don-kpi--featured .don-kpi__label {
+        color: rgba(255, 255, 255, 0.85);
+    }
+
+    .don-kpi__dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .don-kpi__dot--coral {
+        background: #E8645B;
+        box-shadow: 0 0 0 4px rgba(232, 100, 91, 0.16);
+    }
+
+    .don-kpi__dot--amber {
+        background: #D97706;
+        box-shadow: 0 0 0 4px #FEF3C7;
+    }
+
+    .don-kpi__dot--green {
+        background: #059669;
+        box-shadow: 0 0 0 4px #D1FAE5;
+    }
+
+    .don-kpi__value {
+        font-family: 'DM Sans', 'Manrope', sans-serif;
+        font-variant-numeric: tabular-nums;
+        font-size: 2.2rem;
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -0.03em;
+        color: #333745;
+    }
+
+    .don-kpi--featured .don-kpi__value {
+        color: #FFFFFF;
+    }
+
+    .don-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        border: 1px solid rgba(51, 55, 69, 0.10);
+        background: #F4F5F7;
+        color: #333745;
+    }
+
+    .don-pill--registrada {
+        background: #FFFBEB;
+        border-color: rgba(217, 119, 6, 0.25);
+        color: #92400E;
+    }
+
+    .don-pill--verificada {
+        background: #EEF2F6;
+        border-color: rgba(51, 55, 69, 0.16);
+        color: #333745;
+    }
+
+    .don-pill--en_transito {
+        background: #FFF1F0;
+        border-color: rgba(232, 100, 91, 0.30);
+        color: #A82E26;
+    }
+
+    .don-pill--entregada {
+        background: #ECFDF5;
+        border-color: rgba(16, 185, 129, 0.25);
+        color: #065F46;
+    }
+
+    .don-actions-row {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .don-btn-sm {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid rgba(51, 55, 69, 0.16);
+        background: #FFFFFF;
+        color: #333745;
+        transition: all 0.18s ease;
+    }
+
+    .don-btn-sm:hover {
+        background: #F1F3F6;
+        border-color: rgba(51, 55, 69, 0.28);
+        color: #333745;
+    }
+
+    .don-btn-sm--danger {
+        background: #FFF8F7;
+        border-color: rgba(185, 28, 28, 0.24);
+        color: #B91C1C;
+    }
+
+    .don-btn-sm--danger:hover {
+        background: #FEE2E2;
+        border-color: rgba(185, 28, 28, 0.38);
+        color: #991B1B;
+    }
+
+    .don-link {
+        color: #333745;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .don-link:hover {
+        text-decoration: underline;
+    }
+
+    .don-empty {
+        padding: 46px 24px;
+        text-align: center;
+        color: #556070;
+    }
+
+    .don-empty h3 {
+        margin: 0 0 8px;
+        color: #333745;
+        font-size: 1.15rem;
+    }
+
+    .don-empty p {
+        margin: 0 0 18px;
+        font-size: 0.925rem;
+    }
+
+    @media (max-width: 900px) {
+        .don-kpis {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block contenido %}
+<nav class="breadcrumb" aria-label="Ruta">
+    <a href="{% url 'home' %}" style="color: inherit; text-decoration: none;">Inicio</a>
+    <svg class="icon icon--sm"><use href="#i-chevron-right"/></svg>
+    <span aria-current="page">Mis Donaciones</span>
+</nav>
+
+<section class="don-head">
+    <div>
+        <h1 class="don-head__title">Mis Donaciones</h1>
+        <p class="don-head__sub">
+            Revisa el estado de trazabilidad de tus aportes registrados. Mientras una donación figure como Registrada, puedes editar sus datos o anularla.
+        </p>
+    </div>
+    <a href="{% url 'home' %}" class="btn btn--primary">
+        <svg class="icon"><use href="#i-plus"/></svg>
+        Hacer Nuevo Aporte
+    </a>
+</section>
+
+{% if messages %}
+<div class="alerts">
+    {% for mensaje in messages %}
+    <div class="alert {% if 'error' in mensaje.tags or 'warning' in mensaje.tags %}alert--error{% else %}alert--success{% endif %}" role="status">
+        {% if 'error' in mensaje.tags or 'warning' in mensaje.tags %}
+            <svg class="icon"><use href="#i-triangle-alert"/></svg>
+        {% else %}
+            <svg class="icon"><use href="#i-circle-check"/></svg>
+        {% endif %}
+        <span>{{ mensaje }}</span>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<section class="don-kpis" aria-label="Resumen de aportes">
+    <article class="don-kpi don-kpi--featured">
+        <div class="don-kpi__top">
+            <span class="don-kpi__label">Total de Aportes</span>
+            <span class="don-kpi__dot don-kpi__dot--coral" aria-hidden="true"></span>
+        </div>
+        <div class="don-kpi__value">{{ total_donaciones }}</div>
+    </article>
+
+    <article class="don-kpi">
+        <div class="don-kpi__top">
+            <span class="don-kpi__label">Pendientes (Editables)</span>
+            <span class="don-kpi__dot don-kpi__dot--amber" aria-hidden="true"></span>
+        </div>
+        <div class="don-kpi__value">{{ donaciones_pendientes }}</div>
+    </article>
+
+    <article class="don-kpi">
+        <div class="don-kpi__top">
+            <span class="don-kpi__label">Verificadas y Despachadas</span>
+            <span class="don-kpi__dot don-kpi__dot--green" aria-hidden="true"></span>
+        </div>
+        <div class="don-kpi__value">{{ donaciones_procesadas }}</div>
+    </article>
+</section>
+
+<section class="panel">
+    <header class="panel__head">
+        <h2>Historial de Mis Aportes</h2>
+        <span class="badge">{{ total_donaciones }} registro{{ total_donaciones|pluralize }}</span>
+    </header>
+
+    {% if donaciones %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Emergencia</th>
+                    <th scope="col">Categoría</th>
+                    <th scope="col">Detalle</th>
+                    <th scope="col">Monto Estimado</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col" class="c-actions">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in donaciones %}
+                <tr>
+                    <td><span class="id-chip">#{{ d.id|stringformat:"03d" }}</span></td>
+                    <td>
+                        <a href="{% url 'detalle_y_donar' d.catastrofe.id %}" class="don-link">
+                            {{ d.catastrofe.titulo }}
+                        </a>
+                        <div style="font-size: 12px; color: #556070;">{{ d.catastrofe.ubicacion }}</div>
+                    </td>
+                    <td><span class="don-pill">{{ d.get_tipo_display }}</span></td>
+                    <td>{{ d.detalle_o_monto }}</td>
+                    <td style="font-variant-numeric: tabular-nums; font-weight: 600;">${{ d.monto_estimado|floatformat:0 }} CLP</td>
+                    <td>
+                        <span class="don-pill don-pill--{{ d.estado|lower }}">
+                            {{ d.get_estado_display }}
+                        </span>
+                    </td>
+                    <td style="white-space: nowrap; font-size: 13px; color: #556070;">{{ d.fecha_registro|date:"d/m/Y H:i" }}</td>
+                    <td class="c-actions">
+                        {% if d.estado == 'REGISTRADA' %}
+                        <div class="don-actions-row">
+                            <a href="{% url 'editar_donacion' d.id %}" class="don-btn-sm">
+                                <svg class="icon icon--sm"><use href="#i-pencil"/></svg>
+                                Editar
+                            </a>
+                            <form method="POST" action="{% url 'eliminar_donacion' d.id %}" style="margin: 0; display: inline;" onsubmit="return confirm('¿Seguro que deseas anular esta donación pendiente?');">
+                                {% csrf_token %}
+                                <button type="submit" class="don-btn-sm don-btn-sm--danger">
+                                    <svg class="icon icon--sm"><use href="#i-trash"/></svg>
+                                    Anular
+                                </button>
+                            </form>
+                        </div>
+                        {% else %}
+                        <span class="badge">En proceso</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="don-empty">
+        <h3>Aún no registras donaciones</h3>
+        <p>Explora las emergencias activas y realiza tu primer aporte con trazabilidad en tiempo real.</p>
+        <a href="{% url 'home' %}" class="btn btn--primary">Explorar Emergencias Activas</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,11 +1,10 @@
-"""
-Configuración de rutas de la aplicación Aplicacion (HandRed).
-"""
 from django.urls import path
+
 from . import views
 
 urlpatterns = [
     path('', views.home_catastrofes, name='home'),
+    path('healthz/', views.healthcheck_view, name='healthcheck'),
     path('dashboard/', views.dashboard, name='dashboard'),
     path('login/', views.login_view, name='login'),
     path('registro/', views.registro_view, name='registro'),
@@ -13,34 +12,30 @@ urlpatterns = [
     path('cookies/', views.configurar_cookies_perfil, name='configurar_cookies_perfil'),
     path('estado-sesion-cookies/', views.estado_sesion_cookies, name='estado_sesion_cookies'),
 
-    # Gestión de Usuarios/Roles y Panel de Desbloqueo Antifuerza Bruta (Solo Superadmin/Administrador)
     path('gestion/usuarios/', views.gestionar_usuarios_roles, name='gestionar_usuarios_roles'),
+    path('gestion/usuarios/<int:user_id>/rol/', views.cambiar_rol_usuario, name='cambiar_rol_usuario'),
     path('panel-desbloqueo/', views.panel_desbloqueo_view, name='panel_desbloqueo'),
     path('panel-desbloqueo/desbloquear/<int:user_id>/', views.desbloquear_usuario_view, name='desbloquear_usuario'),
     path('panel-desbloqueo/auditoria/<int:audit_id>/desbloquear/', views.desbloquear_auditoria_view, name='desbloquear_auditoria'),
-    path('gestion/desbloqueo/', views.panel_desbloqueo_view, name='gestion_desbloqueo'),
 
-    # Módulo de Logística y Despacho (Transportista, Coordinador y Administrador)
     path('logistica/', views.panel_logistica, name='panel_logistica'),
     path('logistica/donacion/<int:donacion_id>/estado/', views.actualizar_estado_donacion, name='actualizar_estado_donacion'),
 
-    # CRUD de Catástrofes y Registro de Donaciones
+    path('operaciones/emergencias/', views.gestionar_emergencias, name='gestionar_emergencias'),
+    path('operaciones/emergencias/crear/', views.crear_emergencia, name='crear_emergencia'),
+    path('operaciones/emergencias/<int:emergencia_id>/editar/', views.editar_emergencia, name='editar_emergencia'),
+    path('operaciones/emergencias/<int:emergencia_id>/eliminar/', views.eliminar_emergencia, name='eliminar_emergencia'),
     path('catastrofe/<int:catastrofe_id>/donar/', views.detalle_y_donar, name='detalle_y_donar'),
+    path('mis-donaciones/', views.mis_donaciones, name='mis_donaciones'),
+    path('donaciones/<int:pk>/editar/', views.editar_donacion, name='editar_donacion'),
+    path('donaciones/<int:pk>/eliminar/', views.eliminar_donacion, name='eliminar_donacion'),
     path('catastrofes/crear/', views.crear_catastrofe, name='crear_catastrofe'),
     path('catastrofes/editar/<int:id>/', views.editar_catastrofe, name='editar_catastrofe'),
     path('catastrofes/eliminar/<int:id>/', views.eliminar_catastrofe, name='eliminar_catastrofe'),
 
-    # CRUD de Ubicaciones (Centros de Acopio)
     path('ubicaciones/', views.listar_ubicaciones, name='listar_ubicaciones'),
     path('ubicaciones/<int:id>/', views.detalle_ubicacion, name='detalle_ubicacion'),
     path('ubicaciones/crear/', views.crear_ubicacion, name='crear_ubicacion'),
     path('ubicaciones/editar/<int:id>/', views.editar_ubicacion, name='editar_ubicacion'),
     path('ubicaciones/eliminar/<int:id>/', views.eliminar_ubicacion, name='eliminar_ubicacion'),
-
-    # Rutas alias por compatibilidad
-    path('ubicaciones/lista/', views.listar_ubicaciones, name='ubicacion_lista'),
-    path('ubicaciones/nuevo/', views.crear_ubicacion, name='ubicacion_crear'),
-    path('ubicaciones/editar-item/<int:pk>/', views.editar_ubicacion, name='ubicacion_editar'),
-    path('ubicaciones/eliminar-item/<int:pk>/', views.eliminar_ubicacion, name='ubicacion_eliminar'),
 ]
-

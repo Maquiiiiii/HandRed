@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -8,264 +9,269 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --primary-header: #1e3a8a;
-            --accent-btn: #f97316;
-            --accent-btn-hover: #ea580c;
-            --bg-deep: #0f172a;
-            --card-bg: #1e293b;
-            --card-border: #334155;
-            --input-bg: #0f172a;
-            --input-border: #334155;
-            --text-high: #f8fafc;
-            --text-muted: #94a3b8;
-            --label-text: #cbd5e1;
-            --error-bg: rgba(239, 68, 68, 0.15);
-            --error-border: #ef4444;
-            --error-text: #fca5a5;
-        }
+:root{--ink:#333745;--muted:#526071;--line:#e2e8f0;--accent:#333745;--blue:#333745;--radius:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:#f3f4f6;color:var(--ink);min-height:100vh;display:grid;place-items:center;padding:32px 24px;line-height:1.5;-webkit-font-smoothing:antialiased}
+::selection{background:#ffedd5;color:#7c2d12}input{caret-color:var(--blue)}
+a{color:var(--blue);text-decoration:none;text-underline-offset:4px}a:hover{text-decoration:underline}
+button,input{font:inherit}button,a,input{ -webkit-tap-highlight-color:transparent}
+a:focus-visible,button:focus-visible{outline:3px solid #1e3a8a;outline-offset:4px}
+.login-wrapper,.reg-wrapper{width:100%;max-width:1080px}
+.auth-content{padding:48px;min-width:0}
+.auth-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:48px}
+.auth-logo{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:22px;font-weight:700;letter-spacing:-.03em;text-decoration:none}
+.auth-home{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.login-header,.reg-header{margin-bottom:28px}h1{font-size:32px;line-height:1.2;font-weight:600;letter-spacing:-.035em;margin-bottom:12px}header p,.login-header p,.reg-header p{font-size:14px;color:var(--muted)}
+.form-group{min-width:0;margin-bottom:20px}label{display:block;margin-bottom:8px;color:#334155;font-size:13px;font-weight:600}
+input:not([type=hidden]){width:100%;height:48px;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:#f8fafc;color:var(--ink);font-size:14px;outline:none;transition:background-color .18s,border-color .18s,box-shadow .18s}
+input::placeholder{color:#64748b;opacity:1}input:not([type=hidden]):focus{background:#fff;border-color:#1e3a8a;box-shadow:0 0 0 3px #1e3a8a12}
+input:disabled{background:#f1f5f9;color:#64748b;opacity:.65;cursor:not-allowed}
+.input-wrapper{position:relative;display:flex;align-items:center}.input-wrapper input{padding-left:42px}.input-icon{width:18px;height:18px;position:absolute;left:14px;opacity:.55;z-index:1;pointer-events:none}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.form-group.full{grid-column:1/-1}
+.btn-submit{width:100%;min-height:48px;padding:12px 16px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #333745;border-radius:14px;background:#333745;color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s ease;margin-top:8px}
+.btn-submit img{width:18px;height:18px;filter:brightness(0) invert(1)}.btn-submit:hover:not(:disabled){background:#252833;border-color:#252833;transform:translateY(-1px);box-shadow:0 6px 16px rgba(51,55,69,.14)}.btn-submit:disabled{cursor:not-allowed;background:#e2e8f0;border-color:#e2e8f0;color:#64748b;transform:none;box-shadow:none}.btn-submit[aria-busy=true]{background:#4B5163;border-color:#4B5163;color:#FFFFFF}
+.register-cta,.reg-footer{font-size:13px;text-align:center;color:var(--muted);margin-top:24px}.register-cta a,.reg-footer a{font-weight:600}
+.security-policy-note{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:32px;color:var(--muted);font-size:11px}.security-policy-note svg{width:14px;height:14px}
+.role-lock-notice{margin-bottom:20px;display:inline-flex;border-radius:99px;padding:6px 12px;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:600;margin-top:12px}
+.alerts-container{display:grid;gap:8px;margin-bottom:20px}.alert,.security-banner{border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.6}.alert{display:flex;align-items:flex-start;gap:8px}.alert img{width:18px;height:18px}.alert-error,.security-banner--permaban{background:#fef2f2;color:#991b1b}.alert-success,.security-banner.is-ready{background:#f0fdf4;color:#166534}.security-banner{background:#fffbeb;color:#92400e;margin-bottom:20px}.security-banner--permaban{background:#fef2f2;color:#991b1b}.countdown-pill{display:block;font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px}.field-error{color:#b91c1c;font-size:11px;margin-top:6px}
+.hr-password{position:relative;width:100%}.hr-password input{padding-right:48px}.hr-password-toggle{position:absolute;right:4px;top:4px;height:40px;width:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}.hr-password-toggle:hover{background:#e2e8f0}.hr-eye-slash{display:none}[aria-pressed=true] .hr-eye-slash{display:block}
+.password-meter{display:flex;gap:4px;margin-top:8px}.password-meter span{height:3px;background:#e2e8f0;border-radius:2px;flex:1;transition:background-color .2s}.password-meter[data-score='1'] .filled{background:#b91c1c}.password-meter[data-score='2'] .filled{background:#b45309}.password-meter[data-score='3'] .filled{background:#2563eb}.password-meter[data-score='4'] .filled{background:#15803d}
+.password-hint,.match-hint{font-size:11px;color:var(--muted);margin-top:6px;min-height:17px}.match-hint[data-match=true]{color:#15803d}.match-hint[data-match=false]{color:#b91c1c}input[data-match=false]{border-color:#fca5a5}input[data-match=true]{border-color:#86efac}
+.hr-registro .auth-content{padding-top:48px;padding-bottom:48px}.hr-registro .auth-top{margin-bottom:28px}.hr-registro .reg-header{margin-bottom:24px}.hr-registro .form-group{margin-bottom:16px}.hr-registro h1{font-size:30px}
+@media(min-width:900px) and (max-width:1050px){.auth-content{padding:32px}}
+@media(max-width:899px){body{padding:24px 16px}.login-wrapper,.reg-wrapper{max-width:600px}.auth-split{display:block}.auth-content{padding:40px}.hr-registro .auth-content{padding:32px 40px}.auth-top{margin-bottom:40px}}
+@media(max-width:480px){body{padding:16px 12px;align-items:start}.auth-content,.hr-registro .auth-content{padding:28px 24px}.auth-top{margin-bottom:36px}.auth-logo{font-size:20px}h1,.hr-registro h1{font-size:28px}.form-grid{grid-template-columns:1fr}.form-group.full{grid-column:auto}input:not([type=hidden]){font-size:16px}.security-policy-note{font-size:10px;gap:4px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}.btn-submit:hover:not(:disabled){transform:none}}
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+/* Full-height split: document grows only when content or zoom needs it. */
+body{display:block;background:#fff;margin:0;padding:0;min-height:100dvh}
+.login-wrapper,.reg-wrapper{width:100%;max-width:none;margin:0;min-height:100dvh}
+.auth-content,.hr-registro .auth-content{display:grid;place-items:center;min-height:100dvh;padding:40px 48px}
+.auth-form-block{width:100%;max-width:440px;min-width:0}
+.hr-registro .auth-top{margin-bottom:24px}.hr-registro .reg-header{margin-bottom:12px}
+.hr-registro .role-lock-notice{margin-top:0;margin-bottom:16px}
+.hr-registro .reg-footer{margin-top:20px}
+.step-indicator{margin-bottom:20px;color:var(--muted);font-size:12px}
+.step-label{display:block;margin-bottom:10px;font-weight:600}
+.step-progress{display:flex;gap:6px}.step-progress span{height:3px;flex:1;border-radius:2px;background:#e2e8f0}.step-progress .is-current{background:var(--accent)}
+.registration-step{border:0;min-width:0;padding:0;margin:0}
+.registration-step legend{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.step-controls{display:flex;align-items:center;gap:16px;margin-top:4px}.step-controls .btn-submit{margin-top:0;flex:1}
+.btn-back{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;color:var(--muted);font-size:13px;min-height:48px;padding:8px;cursor:pointer}
+.step-only-js{display:none}.steps-ready .step-only-js{display:flex}.steps-ready [hidden]{display:none!important}
+.step-error{margin-bottom:12px;font-size:12px}
+.steps-ready .registration-step:not([hidden]){animation:step-enter .18s ease-out}
+@keyframes step-enter{from{opacity:.75;transform:translateX(8px)}to{opacity:1;transform:none}}
+.login-feedback{display:grid;gap:4px}.login-feedback p{margin:0}.login-feedback small{font-size:12px}
+@media(min-width:900px) and (max-height:800px){
+ .auth-content,.hr-registro .auth-content{padding:24px 48px}
+ .auth-top{margin-bottom:32px}.login-header{margin-bottom:24px}
+ .hr-registro .auth-top{margin-bottom:20px}.hr-registro .form-group{margin-bottom:12px}
+ .hr-registro .step-indicator{margin-bottom:16px}.hr-registro .reg-footer{margin-top:16px}
+}
+@media(max-width:899px){.auth-split{display:block}
+ .auth-content,.hr-registro .auth-content{padding:32px 24px;min-height:100dvh}
+ .login-wrapper,.reg-wrapper{max-width:none}
+}
+@media(max-width:480px){
+ .hr-registro .registration-step .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hr-registro .account-step .form-grid{grid-template-columns:1fr}
+ .hr-registro .auth-top{margin-bottom:24px}
+ .hr-registro .form-group{margin-bottom:16px}
+}
+@media(prefers-reduced-motion:reduce){.steps-ready .registration-step:not([hidden]){animation:none}}
 
-        body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: var(--bg-deep);
-            background-image: 
-                radial-gradient(circle at 50% 10%, rgba(30, 58, 138, 0.45) 0%, transparent 65%),
-                radial-gradient(#334155 1px, transparent 1px);
-            background-size: 100% 100%, 24px 24px;
-            color: var(--text-high);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 2rem 1.25rem;
-        }
+.auth-split{display:grid;grid-template-columns:1fr 1fr;min-height:100dvh;margin:0;padding:0;background:#fff}
+@media(max-width:899px){.auth-split{display:block}}
+</style>
 
-        .reg-wrapper {
-            width: 100%;
-            max-width: 560px;
-        }
-
-        .reg-card {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 18px;
-            box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.6);
-            padding: 2.25rem 2.2rem;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .reg-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: linear-gradient(90deg, #1e3a8a 0%, #f97316 100%);
-        }
-
-        .reg-header {
-            text-align: center;
-            margin-bottom: 1.5rem;
-        }
-
-        .brand-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            background: rgba(30, 58, 138, 0.35);
-            border: 1px solid rgba(59, 130, 246, 0.3);
-            color: #93c5fd;
-            padding: 0.4rem 0.95rem;
-            border-radius: 9999px;
-            font-size: 0.8rem;
-            font-weight: 700;
-            margin-bottom: 0.85rem;
-        }
-
-        .reg-header h1 {
-            font-size: 1.45rem;
-            font-weight: 800;
-            color: #ffffff;
-            margin-bottom: 0.35rem;
-        }
-
-        .reg-header p {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            line-height: 1.5;
-        }
-
-        .role-lock-notice {
-            background: rgba(16, 185, 129, 0.12);
-            border: 1px solid rgba(16, 185, 129, 0.35);
-            color: #6ee7b7;
-            font-size: 0.8rem;
-            padding: 0.7rem 1rem;
-            border-radius: 10px;
-            margin-bottom: 1.35rem;
-            text-align: center;
-        }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-        }
-        @media (max-width: 540px) {
-            .form-grid { grid-template-columns: 1fr; }
-        }
-
-        .form-group { margin-bottom: 1rem; }
-        .form-group.full { grid-column: 1 / -1; }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 0.35rem;
-            font-size: 0.82rem;
-            font-weight: 600;
-            color: var(--label-text);
-        }
-
-        .form-group input {
-            width: 100%;
-            background-color: var(--input-bg);
-            border: 1px solid var(--input-border);
-            border-radius: 10px;
-            padding: 10px 13px;
-            color: #ffffff;
-            font-family: inherit;
-            font-size: 0.9rem;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        .form-group input:focus {
-            border-color: var(--accent-btn);
-            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
-        }
-
-        .field-error {
-            color: var(--error-text);
-            font-size: 0.78rem;
-            margin-top: 0.3rem;
-        }
-
-        .btn-submit {
-            width: 100%;
-            background-color: var(--accent-btn);
-            color: #ffffff;
-            border: none;
-            border-radius: 10px;
-            padding: 12px 20px;
-            font-family: inherit;
-            font-size: 0.95rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s;
-            margin-top: 0.5rem;
-            box-shadow: 0 4px 14px rgba(249, 115, 22, 0.35);
-        }
-
-        .btn-submit:hover {
-            background-color: var(--accent-btn-hover);
-            transform: translateY(-1px);
-        }
-
-        .reg-footer {
-            margin-top: 1.4rem;
-            text-align: center;
-            border-top: 1px solid rgba(51, 65, 85, 0.7);
-            padding-top: 1.1rem;
-            font-size: 0.85rem;
-            color: var(--text-muted);
-        }
-
-        .reg-footer a {
-            color: #93c5fd;
-            font-weight: 700;
-            text-decoration: none;
-        }
-    </style>
 </head>
-<body>
+<body class="hr-registro">
     <div class="reg-wrapper">
-        <div class="reg-card">
-            <div class="reg-header">
-                <div class="brand-badge">
-                    <span>HandRed · Comunidad Solidaria</span>
-                </div>
-                <h1>Crear Cuenta de Donante</h1>
-                <p>Regístrate para realizar aportes trazables y consultar centros de acopio en emergencias.</p>
+        <main class="reg-card auth-split"><section class="auth-content" aria-labelledby="auth-title"><div class="auth-form-block">
+            <div class="auth-top"><a href="{% url 'home' %}" class="auth-logo" aria-label="HandRed Inicio" style="--logo-h:52px">{% include 'includes/_logo.html' %}</a><a class="auth-home" href="{% url 'home' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>Inicio</a></div><div class="reg-header">
+                
+                <h1 id="auth-title">Crear tu cuenta</h1>
+                <p>Tu próximo aporte puede cambiar un día.</p>
             </div>
 
-            <div class="role-lock-notice">
-                Perfil asignado automáticamente: <strong>Donante Solidario</strong>.<br>
-                *(Los perfiles de Coordinador, Transportista y Administrador son asignados exclusivamente por la Administración).*
+            <div class="role-lock-notice">Cuenta Donante Solidario</div>
+
+            {% if messages %}
+            <div class="alerts-container">
+                {% for message in messages %}
+                <div class="alert alert-{% if 'error' in message.tags or 'warning' in message.tags %}error{% else %}success{% endif %}">
+                    <span>{{ message }}</span>
+                </div>
+                {% endfor %}
             </div>
+            {% endif %}
 
             <form method="post" action="{% url 'registro' %}" novalidate>
                 {% csrf_token %}
-                <div class="form-grid">
-                    <div class="form-group full">
-                        <label for="{{ form.username.id_for_label }}">Nombre de usuario *</label>
-                        {{ form.username }}
-                        {% for err in form.username.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-                    </div>
 
-                    <div class="form-group">
+                {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+                <div class="step-indicator step-only-js" style="flex-direction:column;" aria-live="polite">
+                    <span class="step-label" id="registration-step-label">Paso 1 de 2 · Tus datos</span>
+                    <div class="step-progress" aria-hidden="true"><span class="is-current"></span><span></span></div>
+                </div>
+                <fieldset class="registration-step" id="registration-personal" aria-describedby="registration-step-label">
+                    <legend>Tus datos personales</legend>
+                    <div class="form-grid"><div class="form-group">
                         <label for="{{ form.nombres.id_for_label }}">Nombres *</label>
                         {{ form.nombres }}
                         {% for err in form.nombres.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-                    </div>
-
-                    <div class="form-group">
+                    </div><div class="form-group">
                         <label for="{{ form.apellidos.id_for_label }}">Apellidos *</label>
                         {{ form.apellidos }}
                         {% for err in form.apellidos.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-                    </div>
-
-                    <div class="form-group full">
-                        <label for="{{ form.email.id_for_label }}">Correo electrónico *</label>
-                        {{ form.email }}
-                        {% for err in form.email.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-                    </div>
-
-                    <div class="form-group">
+                    </div><div class="form-group">
                         <label for="{{ form.rut.id_for_label }}">RUT (Opcional)</label>
                         {{ form.rut }}
                         {% for err in form.rut.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-                    </div>
-
-                    <div class="form-group">
+                    </div><div class="form-group">
                         <label for="{{ form.telefono.id_for_label }}">Teléfono (Opcional)</label>
                         {{ form.telefono }}
                         {% for err in form.telefono.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-                    </div>
-
-                    <div class="form-group">
+                    </div></div>
+                    <p class="field-error step-error" id="registration-step-error" role="alert" hidden></p>
+                    <button class="btn-submit step-only-js" id="registration-continue" type="button" aria-controls="registration-account">Continuar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+                </fieldset>
+                <fieldset class="registration-step account-step" id="registration-account" aria-describedby="registration-step-label">
+                    <legend>Tu cuenta de acceso</legend>
+                    <div class="form-grid"><div class="form-group full">
+                        <label for="{{ form.username.id_for_label }}">Nombre de usuario *</label>
+                        {{ form.username }}
+                        {% for err in form.username.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                    </div><div class="form-group full">
+                        <label for="{{ form.email.id_for_label }}">Correo electrónico *</label>
+                        {{ form.email }}
+                        {% for err in form.email.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                    </div><div class="form-group">
                         <label for="{{ form.password.id_for_label }}">Contraseña *</label>
                         {{ form.password }}
+<div class="password-meter" id="password-strength" data-score="0" role="meter" aria-label="Seguridad orientativa de contraseña" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"><span></span><span></span><span></span><span></span></div><p class="password-hint" id="password-hint">Usa 8 o más caracteres</p>
                         {% for err in form.password.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-                    </div>
-
-                    <div class="form-group">
+                    </div><div class="form-group">
                         <label for="{{ form.password_confirm.id_for_label }}">Confirmar contraseña *</label>
                         {{ form.password_confirm }}
+<p class="match-hint" id="password-match" aria-live="polite"></p>
                         {% for err in form.password_confirm.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                    </div></div>
+                    <div class="step-controls">
+                        <button class="btn-back step-only-js" id="registration-back" type="button" aria-controls="registration-personal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>Atrás</button>
+                        <button type="submit" class="btn-submit">Completar Registro</button>
                     </div>
-                </div>
-
-                <button type="submit" class="btn-submit">Completar Registro como Donante</button>
+                </fieldset>
             </form>
 
             <div class="reg-footer">
-                ¿Ya tienes cuenta? <a href="{% url 'login' %}">Iniciar Sesión</a> · <a href="{% url 'home' %}">Volver al inicio</a>
+                ¿Ya tienes cuenta? <a href="{% url 'login' %}">Iniciar Sesión</a>
             </div>
-        </div>
+        </div></section>{% include 'includes/_auth_side_panel.html' %}</main>
     </div>
+<script>
+(function () {
+    document.querySelectorAll('input[type="password"]').forEach(function (input) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'hr-password';
+        input.parentNode.insertBefore(wrapper, input);
+        wrapper.appendChild(input);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'hr-password-toggle';
+        button.setAttribute('aria-controls', input.id);
+        button.setAttribute('aria-label', 'Mostrar contraseña');
+        button.setAttribute('aria-pressed', 'false');
+        button.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="hr-eye-slash" d="m3 3 18 18"/></svg>';
+        button.addEventListener('click', function () {
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            button.setAttribute('aria-pressed', String(show));
+            button.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+        });
+        wrapper.appendChild(button);
+    });
+})();
+</script>
+
+<script>
+(function(){
+ const form=document.querySelector('form');
+ const steps=[document.getElementById('registration-personal'),document.getElementById('registration-account')];
+ const label=document.getElementById('registration-step-label');
+ const bars=document.querySelectorAll('.step-progress span');
+ const error=document.getElementById('registration-step-error');
+ const names=[form.elements.nombres,form.elements.apellidos];
+ let current=0;
+ function showStep(index,focus){
+  current=index;steps.forEach(function(step,i){step.hidden=i!==index;});
+  label.textContent=index===0?'Paso 1 de 2 · Tus datos':'Paso 2 de 2 · Tu cuenta';
+  bars.forEach(function(bar,i){bar.classList.toggle('is-current',i<=index)});
+  if(focus){const target=steps[index].querySelector('.field-error:not([hidden])')?.closest('.form-group')?.querySelector('input')||steps[index].querySelector('input');target?.focus();}
+ }
+ function continueStep(){
+  const missing=names.filter(function(input){return !input.value.trim()});
+  names.forEach(function(input){if(!input.value.trim())input.setAttribute('aria-invalid','true');else input.removeAttribute('aria-invalid')});
+  if(missing.length){error.textContent='Completa tu nombre y apellido para continuar';error.hidden=false;missing[0].focus();return false;}
+  error.hidden=true;showStep(1,true);return true;
+ }
+ names.forEach(function(input){input.addEventListener('input',function(){if(input.value.trim())input.removeAttribute('aria-invalid');if(names.every(function(field){return field.value.trim()}))error.hidden=true;});});
+ document.getElementById('registration-continue').addEventListener('click',continueStep);
+ document.getElementById('registration-back').addEventListener('click',function(){showStep(0,true)});
+ // Capture before the existing loading handler so Enter on step 1 never posts.
+ form.addEventListener('submit',function(event){if(current===0){event.preventDefault();continueStep();}},true);
+ document.body.classList.add('steps-ready');
+ const firstError=steps.findIndex(function(step){return step.querySelector('.form-group .field-error')});
+ showStep(firstError>=0?firstError:0,firstError>=0);
+})();
+</script>
+
+<script>
+(function(){
+ const form=document.querySelector('form');
+ const button=form.querySelector('button[type="submit"]');
+ const label=document.getElementById('btn-login-label')||button;
+ const initialLabel=label.textContent;
+ form.addEventListener('submit',function(event){
+  if(event.defaultPrevented||button.disabled)return;
+  button.disabled=true;button.setAttribute('aria-busy','true');
+  label.textContent=document.body.classList.contains('hr-login')?'Iniciando sesión...':'Creando cuenta...';
+ });
+ window.addEventListener('pageshow',function(){
+  if(button.getAttribute('aria-busy')!=='true')return;
+  button.disabled=false;button.removeAttribute('aria-busy');label.textContent=initialLabel;
+ });
+ const password=form.querySelector('[name="password"]');
+ const confirm=form.querySelector('[name="password_confirm"]');
+ if(!confirm)return;
+ const meter=document.getElementById('password-strength');
+ const hint=document.getElementById('password-hint');
+ const match=document.getElementById('password-match');
+ password.setAttribute('aria-describedby','password-hint');
+ confirm.setAttribute('aria-describedby','password-match');
+ const username=form.querySelector('[name="username"]');if(username)username.autocomplete='username';
+ password.autocomplete='new-password';confirm.autocomplete='new-password';
+ password.placeholder='Crea una contraseña';confirm.placeholder='Repite la contraseña';
+ function update(){
+  const value=password.value;
+  let score=0;
+  if(value.length>=8)score++;
+  if(value.length>=12)score++;
+  if(/[a-z]/.test(value)&&/[A-Z]/.test(value))score++;
+  if(/[0-9]/.test(value)&&/[^a-zA-Z0-9]/.test(value))score++;
+  if(!value)score=0;else if(value.length<8)score=1;
+  meter.dataset.score=String(score);meter.setAttribute('aria-valuenow',String(score));
+  const text=!value?'Usa 8 o más caracteres':['','Básica · añade longitud y variedad','Moderada','Buena','Fuerte'][score];
+  hint.textContent=text;meter.setAttribute('aria-valuetext',text);
+  meter.querySelectorAll('span').forEach(function(bar,index){bar.classList.toggle('filled',index<score)});
+  if(!confirm.value){match.textContent='';delete confirm.dataset.match;delete match.dataset.match;return;}
+  const equal=value===confirm.value;confirm.dataset.match=String(equal);match.dataset.match=String(equal);
+  match.textContent=equal?'Las contraseñas coinciden':'Las contraseñas aún no coinciden';
+ }
+ password.addEventListener('input',update);confirm.addEventListener('input',update);update();
+})();
+</script>
 </body>
 </html>

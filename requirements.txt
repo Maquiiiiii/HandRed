@@ -1,0 +1,11 @@
+# ============================================================================
+# HandRed — Dependencias Python de Desarrollo y Producción Cloud
+# ============================================================================
+Django==6.1
+asgiref==3.12.1
+sqlparse==0.6.0
+tzdata==2026.2
+mysqlclient==2.2.8
+python-dotenv==1.2.2
+whitenoise==6.9.0
+gunicorn==23.0.0

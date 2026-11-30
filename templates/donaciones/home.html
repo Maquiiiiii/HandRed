@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -6,725 +7,1701 @@
     <title>HandRed | Red Solidaria ante Catástrofes</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,700&family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'handred.css' %}">
     <style>
         :root {
-            --primary: #1e3a8a;
-            --primary-light: #3b82f6;
-            --primary-dark: #0f172a;
-            --accent: #f97316;
-            --accent-hover: #ea580c;
-            --bg: #f8fafc;
-            --surface: #ffffff;
-            --text-main: #0f172a;
-            --text-muted: #64748b;
-            --border: #e2e8f0;
-            --danger: #ef4444;
-            --success: #10b981;
-            
-            /* Color Oficial ODS 17 de las Naciones Unidas */
-            --ods-17: #19486A;
+            --bg-canvas: #F8FAFC;
+            --surface-white: #FFFFFF;
+            --surface-warm: #FFF1F0;
+            --border-warm: #FFE4E6;
+            --surface-slate: #F1F5F9;
+            --ink-charcoal: #333745;
+            --ink-muted: #555B6E;
+            --ink-slate: #64748B;
+            --accent-coral: #C93028;
+            --accent-coral-hover: #AE251E;
+            --accent-coral-bright: #FE5F55;
+            --accent-magenta: #C41D4D;
+            --border-subtle: rgba(51, 55, 69, 0.12);
+            --border-strong: rgba(51, 55, 69, 0.22);
+            --shadow-soft: 0 12px 32px -12px rgba(51, 55, 69, 0.14);
+            --shadow-hover: 0 22px 44px -16px rgba(51, 55, 69, 0.2);
+            --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-display: 'Outfit', 'Manrope', sans-serif;
+            --font-num: 'DM Sans', 'Manrope', sans-serif;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html { scroll-behavior: smooth; }
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: var(--bg);
-            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-            background-size: 24px 24px;
-            color: var(--text-main);
+        ::selection { background: var(--surface-warm); color: var(--ink-charcoal); }
+
+        body.hr-editorial {
+            font-family: var(--font-sans);
+            background-color: var(--bg-canvas);
+            color: var(--ink-charcoal);
             line-height: 1.6;
             overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
         }
 
-        /* 1. Barra de Navegación Superior (3 Zonas: Branding, Buscador, Accesos) */
-        .navbar-header {
-            position: sticky;
+        h1, h2, h3, h4, .brand-logo, .manifesto-copy {
+            font-family: var(--font-display);
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .brand-logo .dot-coral,
+        .footer-brand-title .dot-coral { color: #FE5F55; }
+        .title-accent-coral { color: #D1342C; }
+        .title-muted { color: var(--ink-slate); }
+        .title-on-dark-muted { color: #CBD5E1; }
+        .title-on-dark-coral { color: #FF857D; }
+        .num-tabular { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+        a:focus-visible,
+        button:focus-visible,
+        input:focus-visible,
+        [tabindex]:focus-visible {
+            outline: 3px solid var(--accent-coral);
+            outline-offset: 3px;
+        }
+
+        /* 1. BARRA DE NAVEGACIÓN MINIMALISTA (FIJA SOBRE HERO -> TRANSICIÓN AL SCROLLEAR) */
+        .top-nav-bar {
+            position: fixed;
             top: 0;
+            left: 0;
+            right: 0;
             z-index: 50;
-            background: rgba(255, 255, 255, 0.92);
+            background: transparent;
+            border-bottom: 1px solid transparent;
+            box-shadow: none;
+            transition: background 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+        .top-nav-bar.is-scrolled {
+            background: rgba(255, 255, 255, 0.94);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(226, 232, 240, 0.85);
-            box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.03);
+            border-bottom: 1px solid rgba(51, 55, 69, 0.08);
+            box-shadow: 0 10px 30px -18px rgba(51, 55, 69, 0.22);
         }
-        .navbar-container {
-            max-width: 1300px;
+        .top-nav-inner {
+            max-width: 1320px;
             margin: 0 auto;
-            padding: 0.85rem 1.5rem;
-            display: flex;
+            padding: 0.65rem 1.5rem;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
             align-items: center;
-            justify-content: space-between;
-            gap: 1.5rem;
+            gap: 1rem;
         }
-
-        /* Zona Izquierda: Branding */
-        .brand {
-            text-decoration: none;
-            color: var(--primary);
-            font-weight: 800;
-            font-size: 1.35rem;
-            display: flex;
+        .brand-logo {
+            justify-self: start;
+            display: inline-flex;
             align-items: center;
             gap: 0.55rem;
-            letter-spacing: -0.02em;
-            flex-shrink: 0;
-        }
-        .brand span {
-            background: linear-gradient(135deg, var(--primary) 0%, #2563eb 100%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        /* Zona Central: Buscador Integrado */
-        .search-wrapper {
-            flex: 1;
-            max-width: 540px;
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
-        .search-icon {
-            position: absolute;
-            left: 1rem;
-            pointer-events: none;
-            transition: transform 0.2s ease;
-        }
-        .search-input {
-            width: 100%;
-            background: #f1f5f9;
-            border: 1px solid transparent;
-            border-radius: 9999px;
-            padding: 0.65rem 1rem 0.65rem 2.75rem;
-            font-size: 0.88rem;
-            font-family: inherit;
-            color: var(--text-main);
-            transition: all 0.2s ease;
-        }
-        .search-input::placeholder {
-            color: #94a3b8;
-            font-size: 0.85rem;
-        }
-        .search-input:focus {
-            outline: none;
-            background: #ffffff;
-            border-color: #93c5fd;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-        }
-
-        /* Zona Derecha: Navegación y Acceso */
-        .nav-right {
-            display: flex;
-            align-items: center;
-            gap: 1.25rem;
-            flex-shrink: 0;
-        }
-        .nav-link {
             text-decoration: none;
-            color: var(--text-muted);
+            color: var(--ink-charcoal);
+            font-weight: 800;
+            font-size: 1.35rem;
+            letter-spacing: -0.03em;
+            flex-shrink: 0;
+            --logo-h: 48px;
+        }
+        .top-nav-bar.is-dark {
+            --logo-ink: #FFFFFF;
+            background: transparent;
+            border-bottom-color: transparent;
+            box-shadow: none;
+        }
+        .top-nav-bar.is-dark .nav-quiet-link { color: #FFFFFF; }
+        .top-nav-bar.is-dark .nav-quiet-link:hover {
+            color: #FFFFFF;
+            background: rgba(255, 255, 255, 0.14);
+        }
+        .top-nav-bar.is-dark .nav-login-link {
+            color: #FFFFFF;
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        .top-nav-bar.is-dark .nav-login-link:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.55);
+        }
+        .top-nav-bar.is-dark .nav-user-pill {
+            background: rgba(255, 255, 255, 0.14);
+            border-color: rgba(255, 255, 255, 0.3);
+            color: #FFFFFF;
+        }
+        .top-nav-bar.is-dark .nav-user-pill img { filter: brightness(0) invert(1); }
+        .top-nav-bar.is-dark .btn-logout-pill {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.3);
+            color: #FFFFFF;
+        }
+        .top-nav-bar.is-dark .btn-logout-pill img { filter: brightness(0) invert(1); }
+        .top-nav-bar.is-dark .btn-logout-pill:hover {
+            background: rgba(254, 95, 85, 0.28);
+            border-color: rgba(255, 255, 255, 0.55);
+            color: #FFFFFF;
+        }
+
+        /* BUSCADOR CENTRAL EN PÍLDORA EXPANSIBLE */
+        .nav-search-slot {
+            justify-self: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+        }
+        .nav-search {
+            position: relative;
+            width: 42px;
+            height: 42px;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: #F1F5F9;
+            border: 1px solid rgba(51, 55, 69, 0.12);
+            color: #333745;
+            transition: width 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+                        background 0.25s ease,
+                        border-color 0.25s ease,
+                        box-shadow 0.25s ease;
+        }
+        .nav-search:hover {
+            background: #E2E8F0;
+            border-color: rgba(51, 55, 69, 0.22);
+        }
+        .nav-search.is-open {
+            width: min(380px, 55vw);
+            justify-content: flex-start;
+            background: #FFFFFF;
+            border-color: rgba(51, 55, 69, 0.22);
+            box-shadow: 0 12px 28px -12px rgba(51, 55, 69, 0.22);
+        }
+        .top-nav-bar.is-dark .nav-search {
+            background: rgba(255, 255, 255, 0.16);
+            border-color: rgba(255, 255, 255, 0.3);
+            color: #FFFFFF;
+        }
+        .top-nav-bar.is-dark .nav-search:hover {
+            background: rgba(255, 255, 255, 0.24);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        .top-nav-bar.is-dark .nav-search.is-open {
+            background: rgba(18, 21, 28, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-color: rgba(255, 255, 255, 0.42);
+            box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.45);
+        }
+        .nav-search-trigger {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            padding: 0;
+            flex-shrink: 0;
+        }
+        .nav-search.is-open .nav-search-trigger {
+            width: 40px;
+            height: 40px;
+            margin-left: 2px;
+        }
+        .nav-search-trigger svg {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.1;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .nav-search-input {
+            width: 0;
+            min-width: 0;
+            opacity: 0;
+            pointer-events: none;
+            border: 0;
+            background: transparent;
+            padding: 0;
+            font-family: inherit;
+            font-size: 0.9rem;
+            color: inherit;
+            transition: opacity 0.2s ease;
+        }
+        .nav-search.is-open .nav-search-input {
+            flex: 1;
+            width: auto;
+            opacity: 1;
+            pointer-events: auto;
+            padding: 0 0.25rem;
+        }
+        .nav-search-input::placeholder { color: #64748B; }
+        .top-nav-bar.is-dark .nav-search-input::placeholder { color: rgba(255, 255, 255, 0.72); }
+        .nav-search-input:focus { outline: none; }
+        .nav-search-input::-webkit-search-cancel-button {
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .nav-search-clear {
+            width: 0;
+            height: 28px;
+            border: 0;
+            padding: 0;
+            margin: 0;
+            border-radius: 999px;
+            background: transparent;
+            color: inherit;
+            font-size: 1.1rem;
+            line-height: 1;
+            opacity: 0;
+            pointer-events: none;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 0.16s ease, opacity 0.18s ease;
+        }
+        .nav-search.is-open .nav-search-clear {
+            width: 28px;
+            margin-right: 6px;
+            opacity: 0.78;
+            pointer-events: auto;
+        }
+        .nav-search.is-open .nav-search-clear:hover {
+            opacity: 1;
+            background: rgba(51, 55, 69, 0.08);
+        }
+        .top-nav-bar.is-dark .nav-search.is-open .nav-search-clear:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .nav-actions {
+            justify-self: end;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-shrink: 0;
+        }
+        .nav-quiet-link {
+            text-decoration: none;
+            color: var(--ink-muted);
             font-size: 0.9rem;
             font-weight: 600;
-            padding: 0.4rem 0.6rem;
-            border-radius: 0.5rem;
+            padding: 0.45rem 0.7rem;
+            border-radius: 9999px;
+            white-space: nowrap;
+            transition: color 160ms ease, background-color 160ms ease;
+        }
+        .nav-quiet-link:hover {
+            color: var(--ink-charcoal);
+            background: var(--surface-slate);
+        }
+        .nav-login-link {
+            text-decoration: none;
+            color: var(--ink-charcoal);
+            font-size: 0.88rem;
+            font-weight: 700;
+            padding: 0.55rem 0.95rem;
+            border-radius: 9999px;
+            border: 1px solid var(--border-strong);
+            background: var(--surface-white);
+            white-space: nowrap;
+            transition: border-color 160ms ease, background-color 160ms ease;
+        }
+        .nav-login-link:hover {
+            background: var(--bg-canvas);
+            border-color: var(--ink-charcoal);
+        }
+        .nav-coral-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            text-decoration: none;
+            background: #333745;
+            color: #FFFFFF;
+            border: 1px solid #333745;
+            font-size: 0.88rem;
+            font-weight: 600;
+            padding: 0.6rem 1.2rem;
+            border-radius: 9999px;
+            white-space: nowrap;
             transition: all 0.2s ease;
         }
-        .nav-link:hover {
-            color: var(--primary);
-            background: rgba(241, 245, 249, 0.8);
+        .nav-coral-pill:hover {
+            background: #252833;
+            border-color: #252833;
+            color: #FFFFFF;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(51, 55, 69, 0.14);
         }
 
-        .btn-auth {
+        .nav-user-pill {
             display: inline-flex;
             align-items: center;
             gap: 0.45rem;
-            text-decoration: none;
-            background: #ffffff;
-            color: var(--primary);
-            border: 1px solid var(--border);
-            padding: 0.55rem 1.1rem;
+            background: var(--surface-warm);
+            color: var(--ink-charcoal);
+            border: 1px solid var(--border-warm);
+            padding: 0.45rem 0.9rem;
             border-radius: 9999px;
-            font-size: 0.88rem;
+            font-size: 0.82rem;
             font-weight: 700;
-            transition: all 0.2s ease;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            white-space: nowrap;
         }
-        .btn-auth:hover {
-            background: #f8fafc;
-            border-color: #cbd5e1;
-            color: var(--primary-light);
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
-            transform: translateY(-1px);
+        .nav-user-pill span {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        .user-profile-menu {
-            display: flex;
-            align-items: center;
-            gap: 0.6rem;
+        .nav-user-pill img {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
         }
-        .user-name-badge {
+        .btn-logout-pill {
             display: inline-flex;
             align-items: center;
             gap: 0.4rem;
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: var(--primary);
-            background: #eff6ff;
-            padding: 0.4rem 0.8rem;
+            background: var(--surface-white);
+            color: var(--ink-charcoal);
+            border: 1px solid var(--border-strong);
+            padding: 0.48rem 0.95rem;
             border-radius: 9999px;
-            border: 1px solid #dbeafe;
+            font-family: inherit;
+            font-size: 0.83rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
         }
-        .btn-auth-secondary {
-            padding: 0.45rem 0.85rem;
-            font-size: 0.82rem;
-            color: var(--text-muted);
+        .btn-logout-pill:hover {
+            background: #FFF1F2;
+            border-color: var(--accent-magenta);
+            color: var(--accent-magenta);
         }
-        .btn-auth-secondary:hover {
-            color: var(--danger);
-            border-color: #fca5a5;
-            background: #fef2f2;
-        }
+        .btn-logout-pill img { width: 15px; height: 15px; }
 
-        /* Responsive Mobile */
-        @media(max-width: 768px) {
-            .navbar-container {
-                flex-wrap: wrap;
-                padding: 0.75rem 1rem;
-                gap: 0.75rem;
-            }
-            .search-wrapper {
-                order: 3;
-                max-width: 100%;
-                width: 100%;
-            }
-            .nav-link {
-                font-size: 0.85rem;
-                padding: 0.35rem 0.5rem;
-            }
-            .btn-auth {
-                padding: 0.45rem 0.85rem;
-                font-size: 0.82rem;
-            }
-        }
-
-        .container {
-            max-width: 1300px;
+        /* CONTENEDOR PRINCIPAL + COMPENSACIÓN OPERATIVA */
+        .page-shell {
+            max-width: 1320px;
             margin: 0 auto;
-            padding: 2.5rem 1.5rem 4rem 1.5rem;
+            padding: 1.75rem 1.5rem 0;
+        }
+        body.hr-operational-home {
+            padding-top: 72px;
+        }
+        #zonas, #metodologia {
+            scroll-margin-top: 88px;
         }
 
-        /* 2. Banner Hero Principal */
-        .hero {
-            background: linear-gradient(rgba(15, 23, 42, 0.84), rgba(30, 58, 138, 0.9)),
-                        url('https://images.unsplash.com/photo-1469521669194-babb45599def?auto=format&fit=crop&w=1500&q=80') center/cover;
-            color: white;
-            border-radius: 1.75rem;
-            padding: 4rem 3.5rem;
-            margin-bottom: 2rem;
-            box-shadow: 0 20px 35px -10px rgba(30, 58, 138, 0.3);
+        /* TOAST FLOTANTE DE MENSAJES DJANGO */
+        .handred-toast-stack {
+            position: fixed;
+            top: 82px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+            max-width: min(380px, calc(100vw - 32px));
+            width: 100%;
+        }
+        .handred-toast {
+            pointer-events: auto;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: #333745;
+            border: 1px solid rgba(51, 55, 69, 0.09);
+            border-radius: 18px;
+            padding: 14px 18px;
+            box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+            display: flex;
+            align-items: center;
+            gap: 12px;
             position: relative;
             overflow: hidden;
+            opacity: 0;
+            transform: translateX(28px) scale(0.96);
+            transition: opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1), transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .hero-pill {
+        .handred-toast.is-shown {
+            opacity: 1;
+            transform: translateX(0) scale(1);
+        }
+        .handred-toast.is-leaving {
+            opacity: 0;
+            transform: translateY(-10px) scale(0.97);
+            transition: opacity 0.32s ease, transform 0.32s ease;
+        }
+        .handred-toast-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: #FFF1F0;
+            color: #FE5F55;
+        }
+        .handred-toast-icon.is-neutral {
+            background: #F1F5F9;
+            color: #333745;
+        }
+        .handred-toast-icon svg {
+            width: 17px;
+            height: 17px;
+        }
+        .handred-toast-body {
+            flex: 1;
+            min-width: 0;
+        }
+        .handred-toast-title {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #333745;
+            line-height: 1.3;
+            margin-bottom: 2px;
+        }
+        .handred-toast-desc {
+            font-size: 0.85rem;
+            color: #64748B;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+        .handred-toast-desc--solo {
+            color: #333745;
+            font-weight: 600;
+        }
+        .handred-toast-close {
+            width: 26px;
+            height: 26px;
+            border-radius: 999px;
+            border: none;
+            background: transparent;
+            color: #94A3B8;
+            font-size: 1.15rem;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.16s ease, color 0.16s ease;
+        }
+        .handred-toast-close:hover {
+            background: #F1F5F9;
+            color: #333745;
+        }
+        .handred-toast-progress {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 3px;
+            background: rgba(51, 55, 69, 0.06);
+        }
+        .handred-toast-bar {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #FE5F55;
+            transform-origin: left center;
+            animation: handred-toast-shrink 2.8s linear forwards;
+        }
+        .handred-toast.is-paused .handred-toast-bar {
+            animation-play-state: paused;
+        }
+        @keyframes handred-toast-shrink {
+            from { transform: scaleX(1); }
+            to { transform: scaleX(0); }
+        }
+
+        /* 2A. CENTRO DE MANDO EDITORIAL (USUARIOS OPERATIVOS) */
+        .command-center {
+            background: var(--ink-charcoal);
+            color: var(--surface-white);
+            border-radius: 28px;
+            padding: 2.5rem;
+            margin-bottom: 3rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 24px 50px -24px rgba(51, 55, 69, 0.45);
+        }
+        .command-top {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .command-role-tag {
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
-            background: rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(8px);
-            padding: 0.4rem 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #FFE4E6;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 0.35rem 0.9rem;
+            border-radius: 9999px;
+            margin-bottom: 0.9rem;
+        }
+        .command-role-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-coral-bright);
+        }
+        .command-greeting {
+            font-size: clamp(1.8rem, 3.3vw, 2.75rem);
+            font-weight: 800;
+            line-height: 1.14;
+            letter-spacing: -0.03em;
+            color: rgba(255, 255, 255, 0.72);
+            max-width: 820px;
+            text-wrap: balance;
+        }
+        .command-greeting .cmd-highlight {
+            color: #FF857D;
+        }
+        .command-sub {
+            margin-top: 0.65rem;
+            color: rgba(255, 255, 255, 0.72);
+            font-size: 0.98rem;
+            max-width: 64ch;
+        }
+        .command-jump-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            background: #FFFFFF;
+            color: #333745;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.75rem 1.35rem;
+            border-radius: 9999px;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+        .command-jump-btn:hover {
+            background: #F1F3F6;
+            color: #252833;
+            transform: translateY(-1px);
+        }
+        .command-jump-btn img { width: 16px; height: 16px; filter: none; }
+
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 1rem;
+        }
+        .bento-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1.15rem;
+            padding: 1.4rem 1.45rem;
+            border-radius: 20px;
+            text-decoration: none;
+            border: 1px solid transparent;
+            transition: transform 240ms var(--ease-expo), box-shadow 240ms var(--ease-expo), border-color 240ms ease;
+        }
+        .bento-card:hover {
+            transform: translateY(-3px);
+        }
+        .bento-card--beige {
+            background: var(--surface-warm);
+            border-color: var(--border-warm);
+            color: var(--ink-charcoal);
+        }
+        .bento-card--tea {
+            background: var(--surface-white);
+            border-color: rgba(255, 255, 255, 0.25);
+            color: var(--ink-charcoal);
+        }
+        .bento-card--glass {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.16);
+            color: var(--surface-white);
+            backdrop-filter: blur(10px);
+        }
+        .bento-card--glass:hover {
+            background: rgba(255, 255, 255, 0.13);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        .bento-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+        .bento-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+        .bento-card--beige .bento-icon { background: var(--accent-coral); }
+        .bento-card--beige .bento-icon img { filter: brightness(0) invert(1); }
+        .bento-card--tea .bento-icon { background: var(--ink-charcoal); }
+        .bento-card--tea .bento-icon img { filter: brightness(0) invert(1); }
+        .bento-card--glass .bento-icon { background: rgba(255, 255, 255, 0.14); }
+        .bento-card--glass .bento-icon img { filter: brightness(0) invert(1); }
+        .bento-icon img { width: 20px; height: 20px; }
+
+        .bento-arrow {
+            width: 18px;
+            height: 18px;
+            opacity: 0.65;
+            transition: transform 200ms var(--ease-expo), opacity 200ms ease;
+        }
+        .bento-card--glass .bento-arrow { filter: brightness(0) invert(1); }
+        .bento-card:hover .bento-arrow { transform: translate(2px, -2px); opacity: 1; }
+
+        .bento-card h3 {
+            font-size: 1.08rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.25rem;
+        }
+        .bento-card p {
+            font-size: 0.85rem;
+            line-height: 1.45;
+            opacity: 0.84;
+        }
+
+        /* 2B. HERO FULL-BLEED EDITORIAL CENTRADO (VISITANTE Y DONANTE) */
+        .hero-editorial {
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            margin: 0;
+            border-radius: 0;
+            min-height: 96vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 7rem 0 6.5rem;
+            background: #181B24;
+            color: #FFFFFF;
+        }
+        .hero-editorial::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            background: linear-gradient(180deg, rgba(18, 21, 28, 0.65) 0%, rgba(18, 21, 28, 0.35) 35%, rgba(18, 21, 28, 0.68) 100%);
+            pointer-events: none;
+        }
+        .hero-bg-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+            z-index: 0;
+            animation: hero-bg-scale 1.25s var(--ease-expo) both;
+        }
+        .hero-scroll-notch {
+            position: absolute;
+            bottom: 2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 64px;
+            height: 32px;
+            background: transparent;
+            z-index: 6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #FFFFFF;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .hero-scroll-notch:focus-visible {
+            outline: 3px solid var(--accent-coral);
+            outline-offset: 2px;
+            border-radius: 0 0 32px 32px;
+        }
+        .hero-notch-arrow {
+            width: 20px;
+            height: 20px;
+            display: block;
+            margin-top: 2px;
+            animation: notchFloat 2.2s ease-in-out infinite;
+            transition: transform 0.25s var(--ease-expo);
+        }
+        .hero-scroll-notch:hover .hero-notch-arrow {
+            animation: none;
+            transform: translateY(3px);
+        }
+        @keyframes notchFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(4px); }
+        }
+        @keyframes hero-bg-scale {
+            from { transform: scale(1.06); opacity: 0.78; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            max-width: 760px;
+            width: 100%;
+            margin: 0 auto;
+            text-align: center;
+            padding: 0 24px;
+        }
+
+        .hero-title {
+            position: relative;
+            display: inline-block;
+            max-width: 100%;
+            font-size: clamp(2.5rem, 5vw, 4.2rem);
+            font-weight: 800;
+            line-height: 1.18;
+            letter-spacing: -0.035em;
+            color: #FFFFFF;
+            margin: 0 auto;
+            text-align: center;
+            text-wrap: balance;
+            cursor: default;
+            padding-bottom: 0.16em;
+            margin-bottom: -0.16em;
+            animation: line-unmask 0.85s var(--ease-expo) both;
+        }
+        .hero-char {
+            display: inline;
+            color: #FFFFFF;
+            transition: color 0.18s ease;
+        }
+        .hero-title:hover .hero-char {
+            color: rgba(255, 255, 255, 0.72);
+        }
+        .hero-char:hover {
+            color: #FE5F55 !important;
+        }
+        .hero-char:hover + .hero-char,
+        .hero-char:has(+ .hero-char:hover) {
+            color: #FF9E98 !important;
+        }
+        .hero-char:hover + .hero-char + .hero-char,
+        .hero-char:has(+ .hero-char + .hero-char:hover) {
+            color: #FFD1CE !important;
+        }
+        .reveal-mask {
+            display: block;
+            overflow: hidden;
+            line-height: 1.18;
+            padding-bottom: 0.16em;
+            margin-bottom: -0.16em;
+        }
+        .reveal-line {
+            display: block;
+            line-height: 1.18;
+            padding-bottom: 0.16em;
+            margin-bottom: -0.16em;
+            animation: line-unmask 0.85s var(--ease-expo) both;
+        }
+        .reveal-mask:nth-child(2) .reveal-line { animation-delay: 0.09s; }
+        .reveal-mask:nth-child(3) .reveal-line { animation-delay: 0.18s; }
+        @keyframes line-unmask {
+            from { transform: translateY(105%); opacity: 0.15; }
+            to { transform: none; opacity: 1; }
+        }
+
+        .hero-lead {
+            font-size: clamp(1.02rem, 1.3vw, 1.16rem);
+            color: rgba(255, 255, 255, 0.88);
+            max-width: 56ch;
+            line-height: 1.65;
+            margin: 20px auto 34px;
+            animation: fade-rise 0.8s var(--ease-expo) 0.22s both;
+        }
+        @keyframes fade-rise {
+            from { transform: translateY(16px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .hero-cta-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            animation: fade-rise 0.8s var(--ease-expo) 0.3s both;
+        }
+        .btn-cta-coral {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.55rem;
+            text-decoration: none;
+            background: #E8645B;
+            color: #FFFFFF;
+            border: 1px solid #E8645B;
+            font-weight: 700;
+            font-size: 0.98rem;
+            padding: 0.95rem 1.75rem;
+            border-radius: 9999px;
+            box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.36);
+            transition: all 0.2s ease;
+        }
+        .btn-cta-coral:hover {
+            background: #D9534A;
+            border-color: #D9534A;
+            color: #FFFFFF;
+            transform: translateY(-2px);
+        }
+        .btn-cta-coral img { width: 18px; height: 18px; filter: brightness(0) invert(1); }
+        .btn-cta-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            text-decoration: none;
+            background: rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #FFFFFF;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            font-weight: 700;
+            font-size: 0.95rem;
+            padding: 0.93rem 1.55rem;
+            border-radius: 9999px;
+            transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 200ms var(--ease-expo);
+        }
+        .btn-cta-secondary:hover {
+            background: #FFFFFF;
+            color: #333745;
+            border-color: #FFFFFF;
+            transform: translateY(-2px);
+        }
+        .hero-editorial + .page-shell {
+            padding-top: 0;
+        }
+        .hero-editorial + .page-shell #nuestra-mision {
+            position: relative;
+            z-index: 4;
+            background: var(--bg-canvas, #F8FAFC);
+            border-top: none;
+            margin-top: -34px;
+            margin-left: calc(50% - 50vw);
+            margin-right: calc(50% - 50vw);
+            padding-top: 132px;
+            padding-left: max(1.5rem, calc(50vw - 636px));
+            padding-right: max(1.5rem, calc(50vw - 636px));
+            scroll-margin-top: -36px;
+            -webkit-mask-image: radial-gradient(circle 32px at 50% 0, transparent 31.5px, #000 32.5px);
+            mask-image: radial-gradient(circle 32px at 50% 0, transparent 31.5px, #000 32.5px);
+        }
+
+        /* 3A. MANIFIESTO CON LECTURA VINCULADA AL SCROLL */
+        .manifesto-section {
+            padding: 4rem 0 4rem;
+            border-top: 1px solid var(--border-subtle);
+            margin-bottom: 0;
+            scroll-margin-top: 84px;
+        }
+        .manifesto-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--surface-warm);
+            color: var(--ink-charcoal);
+            border: 1px solid var(--border-warm);
+            padding: 0.42rem 0.98rem;
             border-radius: 9999px;
             font-size: 0.8rem;
             font-weight: 700;
-            margin-bottom: 1.25rem;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
+            margin-bottom: 1.5rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: opacity, transform;
         }
-        .hero h1 {
-            font-size: 2.85rem;
-            font-weight: 800;
-            margin-bottom: 1rem;
-            line-height: 1.15;
-            letter-spacing: -0.02em;
+        .manifesto-pill.is-visible {
+            opacity: 1;
+            transform: translateY(0);
         }
-        .hero p {
-            font-size: 1.15rem;
-            opacity: 0.95;
-            max-width: 760px;
-            line-height: 1.65;
-        }
-
-        /* 3. Indicador de Estado de Emergencias */
-        .status-badge {
-            display: flex;
-            align-items: center;
-            gap: 0.85rem;
-            padding: 1.1rem 1.75rem;
-            border-radius: 1.25rem;
-            font-size: 0.95rem;
-            font-weight: 600;
-            margin-bottom: 3rem;
-            background: white;
-            box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.05);
-            border: 1px solid var(--border);
-        }
-        .indicator {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            display: inline-block;
+        .mission-live-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: #FE5F55;
             flex-shrink: 0;
+            animation: mission-dot-pulse 2.2s ease-in-out infinite;
         }
-        .indicator-red {
-            background: var(--danger);
-            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.2);
-            animation: pulse-red 2s infinite;
+        @keyframes mission-dot-pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(254, 95, 85, 0.45); }
+            50% { transform: scale(1.15); box-shadow: 0 0 0 5px rgba(254, 95, 85, 0); }
         }
-        .indicator-green {
-            background: var(--success);
-            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+        .manifesto-copy {
+            font-size: clamp(1.65rem, 3.4vw, 2.85rem);
+            font-weight: 800;
+            line-height: 1.34;
+            letter-spacing: -0.028em;
+            max-width: 28ch;
+            color: #333745;
         }
-        @keyframes pulse-red {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
-            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        .mission-word {
+            display: inline-block;
+            color: #333745;
+            opacity: 0.22;
+            transform: translateY(10px);
+            transition: opacity 0.35s ease, transform 0.35s ease, color 0.35s ease;
+            will-change: opacity, transform;
+        }
+        .mission-word[data-accent="coral"] {
+            color: #FE5F55;
+        }
+        .mission-word.is-lit {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .manifesto-divider {
+            width: 100%;
+            height: 1px;
+            background: var(--border-subtle);
+            margin-bottom: 4.5rem;
+            transform: scaleX(0);
+            transform-origin: left center;
+            transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform;
+        }
+        .manifesto-divider.is-visible {
+            transform: scaleX(1);
         }
 
-        /* 4. Encabezados de Sección */
-        .section-header {
+        /* 3B. EXPLORADOR DE ZONAS AFECTADAS Y TARJETAS */
+        .zones-section {
+            margin-bottom: 5.5rem;
+            scroll-margin-top: 90px;
+        }
+        .zones-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1.5rem;
             margin-bottom: 2rem;
         }
-        .section-pretitle {
-            color: var(--accent);
-            text-transform: uppercase;
-            font-size: 0.8rem;
-            font-weight: 800;
-            letter-spacing: 0.08em;
-            margin-bottom: 0.35rem;
-            display: flex;
+        .zones-count-pill {
+            display: inline-flex;
             align-items: center;
-            gap: 0.4rem;
-        }
-        .section-header h2 {
-            font-size: 2rem;
+            gap: 0.5rem;
+            padding: 0.36rem 0.85rem;
+            border-radius: 9999px;
+            background: #FFF1F0;
+            border: 1px solid #FFE4E6;
+            color: var(--accent-coral-bright);
+            font-size: 0.78rem;
             font-weight: 800;
-            color: var(--primary-dark);
-            letter-spacing: -0.02em;
+            letter-spacing: 0.02em;
+            margin-bottom: 0.85rem;
         }
-        .section-header p {
-            color: var(--text-muted);
+        .zones-pulse-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-coral-bright);
+            flex-shrink: 0;
+            animation: zonesPulseDot 2.1s ease-in-out infinite;
+        }
+        @keyframes zonesPulseDot {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(254, 95, 85, 0.45);
+            }
+            50% {
+                transform: scale(1.18);
+                box-shadow: 0 0 0 6px rgba(254, 95, 85, 0);
+            }
+        }
+        .zones-stagger {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+            transition-delay: var(--stagger-delay, 0ms);
+            will-change: opacity, transform;
+        }
+        .zones-section.is-visible .zones-stagger {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .zones-header h2 {
+            font-size: clamp(1.75rem, 3vw, 2.45rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: var(--ink-charcoal);
+            line-height: 1.15;
+        }
+        .zones-title-coral {
+            position: relative;
+            display: inline-block;
+            color: var(--accent-coral-bright);
+        }
+        .zones-title-coral::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -3px;
+            height: 3px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--accent-coral-bright), rgba(254, 95, 85, 0.25));
+            transform: scaleX(0);
+            transform-origin: left center;
+            transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.2s;
+        }
+        .zones-section.is-visible .zones-title-coral::after {
+            transform: scaleX(1);
+        }
+        .zones-header p {
+            color: var(--ink-muted);
             font-size: 1rem;
-            margin-top: 0.4rem;
-            max-width: 720px;
+            max-width: 56ch;
+            margin-top: 0.45rem;
         }
 
-        /* 5. ZONAS AFECTADAS (La urgencia inmediata / Llamado a la acción) */
-        .zones-section {
-            margin-bottom: 4.5rem;
+        .filter-pills {
+            position: relative;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.55rem;
+            margin-bottom: 2rem;
         }
+        .filter-sliding-pill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-radius: 9999px;
+            background: var(--ink-charcoal);
+            box-shadow: 0 6px 16px rgba(51, 55, 69, 0.16);
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0;
+            transition:
+                transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                width 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                height 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.18s ease;
+            will-change: transform, width;
+        }
+        .filter-pills.has-slider .filter-sliding-pill {
+            opacity: 1;
+        }
+        .filter-pill {
+            position: relative;
+            z-index: 1;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: var(--surface-white);
+            color: var(--ink-charcoal);
+            border: 1px solid var(--border-strong);
+            padding: 0.55rem 1.1rem;
+            border-radius: 9999px;
+            font-family: inherit;
+            font-size: 0.86rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms var(--ease-expo);
+        }
+        .filter-pill:hover {
+            background: var(--surface-slate);
+            transform: translateY(-1px);
+        }
+        .filter-pill:active {
+            transform: scale(0.96);
+        }
+        .filter-pill.is-active {
+            background: var(--ink-charcoal);
+            color: var(--surface-white);
+            border-color: var(--ink-charcoal);
+        }
+        .filter-pills.has-slider .filter-pill.is-active,
+        .filter-pills.has-slider .filter-pill.is-active:hover {
+            background: transparent;
+            border-color: transparent;
+            color: var(--surface-white);
+            transform: none;
+        }
+        .filter-pills.has-slider .filter-pill.is-active:active {
+            transform: scale(0.96);
+        }
+        .filter-pill-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-coral-bright);
+            display: none;
+        }
+        .filter-pill.is-active .filter-pill-dot {
+            display: inline-block;
+        }
+
         .cards-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-            gap: 2rem;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1.75rem;
         }
-        @media(max-width: 768px) {
-            .cards-grid { grid-template-columns: 1fr; }
-            .hero { padding: 2.5rem 1.75rem; }
-            .hero h1 { font-size: 2.1rem; }
+        @keyframes cardPopIn {
+            0% {
+                opacity: 0;
+                transform: translateY(14px) scale(0.98);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
         }
         .card {
-            background: var(--surface);
-            border-radius: 1.5rem;
-            border: 1px solid var(--border);
+            background: var(--surface-white);
+            border: 1px solid var(--border-subtle);
+            border-radius: 24px;
             overflow: hidden;
             display: flex;
             flex-direction: column;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+            box-shadow: var(--shadow-soft);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.2s ease;
+        }
+        #cardsGrid .card {
+            opacity: 0;
+            transform: translateY(26px);
+            transition:
+                opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--card-stagger, 0ms),
+                transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--card-stagger, 0ms),
+                box-shadow 0.25s ease 0ms,
+                border-color 0.2s ease 0ms;
+            will-change: opacity, transform;
+        }
+        .zones-section.is-visible #cardsGrid .card {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .zones-section.cards-settled #cardsGrid .card {
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.2s ease;
+        }
+        #cardsGrid .card.is-filtering {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            animation: cardPopIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) var(--filter-stagger, 0ms) both;
         }
         .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 20px 30px -10px rgba(15, 23, 42, 0.1);
-            border-color: #cbd5e1;
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+            border-color: var(--border-strong);
         }
         .card-img-wrapper {
             position: relative;
             height: 220px;
-            width: 100%;
-            background: #e2e8f0;
+            overflow: hidden;
+            isolation: isolate;
+            background: var(--surface-slate);
         }
         .card-img {
+            position: relative;
+            z-index: 1;
             width: 100%;
             height: 100%;
             object-fit: cover;
             display: block;
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .card-tag {
-            position: absolute;
-            top: 14px;
-            left: 14px;
-            background: rgba(15, 23, 42, 0.85);
-            backdrop-filter: blur(8px);
-            color: white;
-            font-size: 0.78rem;
-            font-weight: 700;
-            padding: 0.4rem 0.85rem;
-            border-radius: 0.6rem;
-            letter-spacing: 0.03em;
+        .card:hover .card-img {
+            transform: scale(1.06);
         }
+        .card-tag,
         .card-status-pill {
             position: absolute;
             top: 14px;
-            right: 14px;
-            font-size: 0.75rem;
-            font-weight: 800;
-            padding: 0.35rem 0.75rem;
+            z-index: 5;
+            transform: translateZ(0);
+            pointer-events: none;
+            opacity: 1 !important;
+            visibility: visible !important;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .card:hover .card-tag,
+        .card:hover .card-status-pill {
+            opacity: 1 !important;
+            visibility: visible !important;
+        }
+        .card-tag {
+            left: 14px;
+            background: rgba(24, 27, 36, 0.85);
+            color: var(--surface-white);
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 0.36rem 0.8rem;
             border-radius: 9999px;
-            backdrop-filter: blur(8px);
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
         }
-        .status-pill-active {
-            background: rgba(239, 68, 68, 0.9);
-            color: white;
-        }
-        .status-pill-closed {
-            background: rgba(100, 116, 139, 0.9);
-            color: white;
-        }
-        .card-body {
-            padding: 1.75rem;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            flex-grow: 1;
-        }
-        .card h3 {
-            font-size: 1.3rem;
+        .card-status-pill {
+            right: 14px;
+            font-size: 0.76rem;
             font-weight: 800;
-            color: var(--primary-dark);
-            margin-bottom: 0.4rem;
-            line-height: 1.3;
-        }
-        .card-location {
-            display: flex;
-            align-items: center;
-            gap: 0.45rem;
-            color: var(--primary-light);
-            font-size: 0.92rem;
-            margin-bottom: 0.9rem;
-            font-weight: 700;
-        }
-        .card-desc {
-            color: #475569;
-            font-size: 0.95rem;
-            line-height: 1.6;
-            margin-bottom: 1.75rem;
-        }
-        .btn-donate {
-            background: var(--accent);
-            color: white;
-            text-decoration: none;
-            font-weight: 700;
-            padding: 0.95rem;
-            border-radius: 0.85rem;
-            text-align: center;
-            display: block;
-            transition: all 0.2s ease;
-            box-shadow: 0 4px 10px rgba(249, 115, 22, 0.25);
-        }
-        .btn-donate:hover {
-            background: var(--accent-hover);
-            transform: translateY(-1px);
-            box-shadow: 0 6px 15px rgba(249, 115, 22, 0.35);
-        }
-
-        /* 6. ORDEN NARRATIVO 2: METODOLOGÍA "¿CÓMO SE CANALIZA TU AYUDA?" */
-        .methodology-section {
-            margin-bottom: 5rem;
-            scroll-margin-top: 5rem;
-        }
-        .steps-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 1.75rem;
-        }
-        .step-card {
-            background: var(--surface);
-            border-radius: 1.5rem;
-            border: 1px solid var(--border);
-            padding: 2.25rem 2rem;
-            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.03);
-            position: relative;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .step-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.08);
-        }
-        .step-number {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
-            background: #eff6ff;
-            color: var(--primary);
-            font-size: 1.25rem;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 1.25rem;
-            border: 1px solid #dbeafe;
-        }
-        .step-card h4 {
-            font-size: 1.2rem;
-            font-weight: 800;
-            color: var(--primary-dark);
-            margin-bottom: 0.5rem;
-        }
-        .step-card p {
-            color: var(--text-muted);
-            font-size: 0.95rem;
-            line-height: 1.6;
-        }
-
-        /* 7. ORDEN NARRATIVO 3: COMPROMISO GLOBAL CON LOS ODS */
-        .ods-section {
-            margin-bottom: 5rem;
-            background: linear-gradient(180deg, rgba(255,255,255,0.7) 0%, rgba(241,245,249,0.9) 100%);
-            border-radius: 2rem;
-            padding: 3.5rem 2.5rem;
-            border: 1px solid var(--border);
-            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.05);
-        }
-        @media(max-width: 768px) {
-            .ods-section { padding: 2rem 1.25rem; }
-        }
-        .ods-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            justify-content: center;
-            gap: 1.75rem;
-        }
-        .session-banner {
-            background: #0f172a;
-            color: #cbd5e1;
-            border-bottom: 1px solid #1e293b;
-            font-size: 0.82rem;
-            padding: 0.65rem 1.5rem;
-        }
-        .session-banner-inner {
-            max-width: 1300px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 0.75rem;
-        }
-        .session-item {
+            padding: 0.36rem 0.85rem;
+            border-radius: 9999px;
             display: inline-flex;
             align-items: center;
             gap: 0.4rem;
-            background: rgba(30, 41, 59, 0.9);
-            border: 1px solid #334155;
-            padding: 0.25rem 0.75rem;
-            border-radius: 999px;
-            color: #e2e8f0;
         }
-        .session-item strong { color: #38bdf8; }
-        .session-item a { color: #7dd3fc; text-decoration: underline; }
-        .flash-alerts {
-            display: grid;
-            gap: 0.75rem;
-            margin-bottom: 1.5rem;
+        .status-pill-active {
+            background: var(--accent-magenta);
+            color: var(--surface-white);
+            box-shadow: 0 6px 14px -4px rgba(196, 29, 77, 0.45);
         }
-        .flash-alert {
-            padding: 0.95rem 1.25rem;
-            border-radius: 1rem;
-            font-size: 0.92rem;
-            font-weight: 600;
-            border: 1px solid #a7f3d0;
-            background: #ecfdf5;
-            color: #065f46;
+        .status-pill-active .status-pulse {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--surface-white);
         }
-        .flash-alert.is-error {
-            background: #fef2f2;
-            color: #991b1b;
-            border-color: #fecaca;
+        .status-pill-closed {
+            background: var(--surface-slate);
+            color: var(--ink-charcoal);
+            border: 1px solid rgba(51, 55, 69, 0.14);
         }
-        .ods-card {
-            background: var(--surface);
-            border-radius: 1.25rem;
-            border: 1px solid var(--border);
-            padding: 1.75rem;
+
+        .card-body {
+            padding: 1.55rem 1.6rem 1.65rem;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            transition: all 0.25s ease;
-            cursor: pointer;
-            position: relative;
-            overflow: hidden;
-            box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.04);
-            user-select: none;
+            gap: 1.35rem;
+            flex: 1;
         }
-        .ods-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 5px;
-            background: var(--ods-color, var(--primary));
-            transition: height 0.2s ease;
+        .card h3 {
+            font-size: 1.2rem;
+            font-weight: 800;
+            line-height: 1.3;
+            letter-spacing: -0.02em;
+            color: var(--ink-charcoal);
+            margin-bottom: 0.55rem;
+        }
+        .card-location {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            color: var(--ink-charcoal);
+            background: var(--surface-slate);
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 0.28rem 0.7rem;
+            border-radius: 9999px;
+            margin-bottom: 0.85rem;
+        }
+        .card-location img { width: 14px; height: 14px; flex-shrink: 0; }
+        .card-desc {
+            color: var(--ink-muted);
+            font-size: 0.93rem;
+            line-height: 1.58;
+        }
+        .card-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+        .btn-donate {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            text-decoration: none;
+            background: #333745;
+            color: #FFFFFF;
+            border: 1px solid #333745;
+            font-weight: 600;
+            font-size: 0.92rem;
+            padding: 0.85rem 1.15rem;
+            border-radius: 9999px;
+            transition: all 0.2s ease;
+        }
+        .btn-donate:hover {
+            background: #252833;
+            border-color: #252833;
+            color: #FFFFFF;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(51, 55, 69, 0.14);
+        }
+        .btn-donate--closed {
+            background: #FFFFFF;
+            color: #333745;
+            border: 1px solid rgba(51, 55, 69, 0.16);
+        }
+        .btn-donate--closed:hover {
+            background: #F1F3F6;
+            border-color: rgba(51, 55, 69, 0.28);
+            color: #333745;
+            box-shadow: none;
+        }
+        .btn-edit-inline {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            text-decoration: none;
+            background: #FFFFFF;
+            color: #333745;
+            border: 1px solid rgba(51, 55, 69, 0.16);
+            font-weight: 600;
+            font-size: 0.84rem;
+            padding: 0.82rem 0.95rem;
+            border-radius: 9999px;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+        .btn-edit-inline:hover {
+            background: #F1F3F6;
+            color: #333745;
+            border-color: rgba(51, 55, 69, 0.28);
+        }
+
+        .empty-filter-box {
+            background: var(--surface-white);
+            border: 1px dashed var(--border-strong);
+            border-radius: 24px;
+            padding: 3rem 1.5rem;
+            text-align: center;
+            color: var(--ink-muted);
+        }
+        .empty-filter-box h3 {
+            color: var(--ink-charcoal);
+            font-size: 1.2rem;
+            margin-bottom: 0.4rem;
+        }
+        .btn-reset-filters {
+            margin-top: 1rem;
+            background: var(--ink-charcoal);
+            color: var(--surface-white);
+            border: none;
+            border-radius: 9999px;
+            padding: 0.65rem 1.3rem;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+        }
+
+        /* 3C. METODOLOGÍA EN STICKY STORYTELLING (01 -> 02 -> 03) */
+        .methodology-sticky {
+            display: grid;
+            grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+            gap: 3.5rem;
+            align-items: start;
+            padding: 3rem 0 6.5rem;
+            scroll-margin-top: 90px;
+        }
+        .sticky-lead {
+            position: sticky;
+            top: 110px;
+        }
+        .sticky-lead h2 {
+            font-size: clamp(2rem, 3.6vw, 3rem);
+            font-weight: 800;
+            line-height: 1.12;
+            letter-spacing: -0.03em;
+            color: var(--ink-charcoal);
+            margin-bottom: 1.15rem;
+            text-wrap: balance;
+        }
+        .marker-highlight {
+            color: var(--ink-charcoal);
+            border-bottom: 4px solid var(--accent-coral-bright);
+            padding-bottom: 0.06em;
+            box-decoration-break: clone;
+            -webkit-box-decoration-break: clone;
+        }
+        .sticky-lead p {
+            color: var(--ink-muted);
+            font-size: 1.04rem;
+            line-height: 1.68;
+            max-width: 44ch;
+        }
+
+        .story-steps {
+            display: grid;
+            gap: 1.75rem;
+        }
+        .story-card {
+            background: var(--surface-white);
+            border: 1px solid var(--border-subtle);
+            border-radius: 24px;
+            padding: 2.2rem;
+            box-shadow: var(--shadow-soft);
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            gap: 1.5rem;
+            align-items: start;
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.65s var(--ease-expo), transform 0.65s var(--ease-expo);
+        }
+        .story-card.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .story-num-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .story-num {
+            font-size: 2.3rem;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.04em;
+            color: var(--ink-charcoal);
+        }
+        .story-icon-tile {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: var(--surface-warm);
+            border: 1px solid var(--border-warm);
+            display: grid;
+            place-items: center;
+        }
+        .story-icon-tile img { width: 22px; height: 22px; }
+        .story-card h3 {
+            font-size: 1.32rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--ink-charcoal);
+            margin-bottom: 0.5rem;
+        }
+        .story-card p {
+            color: var(--ink-muted);
+            font-size: 0.98rem;
+            line-height: 1.65;
+        }
+
+        /* 3D. HOJA SUPERPUESTA ODS 11, 13 Y 17 (CARD SHEET OVERLAP) */
+        .ods-sheet {
+            position: relative;
+            z-index: 5;
+            margin-top: -32px;
+            background: var(--ink-charcoal);
+            color: var(--surface-white);
+            border-top-left-radius: 32px;
+            border-top-right-radius: 32px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 -20px 50px -24px rgba(51, 55, 69, 0.28);
+            padding: 4.5rem 1.5rem 5rem;
+        }
+        .ods-sheet-inner {
+            max-width: 1320px;
+            margin: 0 auto;
+        }
+        .ods-sheet-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+        .ods-sheet-head h2 {
+            font-size: clamp(1.85rem, 3.2vw, 2.65rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: var(--surface-white);
+            line-height: 1.15;
+        }
+        .ods-sheet-head p {
+            color: #CBD5E1;
+            font-size: 1rem;
+            max-width: 60ch;
+            margin-top: 0.55rem;
+        }
+        .ods-sheet-head strong {
+            color: var(--surface-white);
+        }
+        .ods-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1.5rem;
+        }
+        .ods-card {
+            background: var(--surface-white);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 24px;
+            padding: 1.85rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.45);
+            transition: transform 240ms var(--ease-expo), box-shadow 240ms var(--ease-expo), border-color 200ms ease;
         }
         .ods-card:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 16px 28px -6px rgba(15, 23, 42, 0.09);
-            border-color: #cbd5e1;
-        }
-        .ods-card:hover::before {
-            height: 7px;
+            transform: translateY(-4px);
+            box-shadow: 0 26px 52px -18px rgba(15, 23, 42, 0.55);
+            border-color: var(--accent-coral-bright);
         }
         .ods-card-top {
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            margin-bottom: 1.25rem;
+            justify-content: space-between;
+            margin-bottom: 1.15rem;
         }
         .ods-badge {
-            color: white;
-            font-size: 0.75rem;
+            background: var(--ods-color, var(--ink-charcoal));
+            color: var(--ods-ink, var(--surface-white));
+            font-size: 0.76rem;
             font-weight: 800;
-            padding: 0.35rem 0.8rem;
+            padding: 0.34rem 0.85rem;
             border-radius: 9999px;
-            letter-spacing: 0.05em;
-            background: var(--ods-color, var(--primary));
         }
         .ods-icon-bubble {
             width: 44px;
             height: 44px;
             border-radius: 12px;
-            background: color-mix(in srgb, var(--ods-color, #1e3a8a) 12%, transparent);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.2s ease;
+            background: var(--surface-warm);
+            border: 1px solid var(--border-warm);
+            display: grid;
+            place-items: center;
         }
-        .ods-card:hover .ods-icon-bubble {
-            transform: scale(1.1);
-        }
+        .ods-icon-bubble img { width: 22px; height: 22px; }
         .ods-card-title {
             font-size: 1.2rem;
             font-weight: 800;
-            color: var(--primary-dark);
-            margin-bottom: 0.75rem;
-            line-height: 1.3;
+            letter-spacing: -0.02em;
+            color: var(--ink-charcoal);
+            margin-bottom: 0.55rem;
         }
         .ods-card-desc {
-            font-size: 0.92rem;
-            color: #475569;
+            font-size: 0.93rem;
+            color: var(--ink-muted);
             line-height: 1.6;
-            margin-bottom: 1.5rem;
-            flex-grow: 1;
         }
         .ods-card-footer {
-            border-top: 1px dashed var(--border);
-            padding-top: 1.1rem;
+            border-top: 1px dashed var(--border-subtle);
+            padding-top: 1rem;
             display: flex;
-            justify-content: space-between;
             align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
         }
         .ods-metric-pill {
-            font-size: 0.76rem;
+            font-size: 0.78rem;
             font-weight: 700;
-            color: var(--ods-color, var(--primary));
-            background: color-mix(in srgb, var(--ods-color, #1e3a8a) 10%, transparent);
-            padding: 0.3rem 0.7rem;
-            border-radius: 6px;
-            max-width: 190px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            background: var(--surface-slate);
+            color: var(--ink-charcoal);
+            padding: 0.3rem 0.75rem;
+            border-radius: 9999px;
         }
         .btn-view-ods {
-            background: transparent;
-            border: none;
-            color: var(--primary-light);
-            font-weight: 700;
-            font-size: 0.85rem;
             display: inline-flex;
             align-items: center;
             gap: 0.35rem;
-            padding: 0.4rem 0.6rem;
-            border-radius: 6px;
-            pointer-events: none;
+            color: var(--accent-coral);
+            font-weight: 800;
+            font-size: 0.86rem;
         }
-        .ods-card:hover .btn-view-ods {
-            color: var(--primary);
-        }
+        .btn-view-ods img { width: 14px; height: 14px; }
 
-        /* 8. VENTANA FLOTANTE CON <dialog> NATIVO HTML5 */
+        /* MODAL <dialog> ODS */
         dialog.ods-dialog {
             border: none;
             padding: 0;
             background: transparent;
             width: calc(100% - 2rem);
-            max-width: 580px;
+            max-width: 560px;
             margin: auto;
-            border-radius: 1.75rem;
+            border-radius: 26px;
             overflow: hidden;
-            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+            box-shadow: 0 30px 60px -15px rgba(51, 55, 69, 0.38);
         }
         dialog.ods-dialog::backdrop {
-            background: rgba(15, 23, 42, 0.65);
+            background: rgba(51, 55, 69, 0.65);
             backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
         }
         dialog.ods-dialog[open] {
-            animation: dialog-appear 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        @keyframes dialog-appear {
-            from {
-                opacity: 0;
-                transform: scale(0.92) translateY(12px);
-            }
-            to {
-                opacity: 1;
-                transform: scale(1) translateY(0);
-            }
+            animation: fade-rise 0.28s var(--ease-expo) forwards;
         }
         .modal-card {
-            background: white;
-            border-radius: 1.75rem;
+            background: var(--surface-white);
+            border-radius: 26px;
             overflow: hidden;
-            border: 1px solid var(--border);
+            border: 1px solid var(--border-subtle);
         }
         .modal-header {
-            padding: 2rem 2rem 1.75rem 2rem;
-            color: white;
-            background: var(--modal-color, var(--primary));
+            padding: 1.85rem 2rem;
+            color: var(--surface-white);
+            background: var(--modal-color, var(--ink-charcoal));
             position: relative;
         }
+        .modal-header.is-amber {
+            color: var(--ink-charcoal);
+        }
+        .modal-header.is-amber .modal-close-btn,
+        .modal-header.is-amber .modal-icon-wrapper,
+        .modal-header.is-amber .modal-tag {
+            background: rgba(51, 55, 69, 0.14);
+            color: var(--ink-charcoal);
+        }
+        .modal-header.is-amber .modal-close-btn img,
+        .modal-header.is-amber .modal-icon-wrapper img {
+            filter: none;
+        }
+        .modal-header h2 { font-size: 1.5rem; font-weight: 800; line-height: 1.32; }
         .modal-close-btn {
             position: absolute;
-            top: 1.25rem;
-            right: 1.25rem;
-            background: rgba(255, 255, 255, 0.2);
-            border: none;
-            color: white;
+            top: 1.15rem;
+            right: 1.15rem;
             width: 36px;
             height: 36px;
             border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            border: none;
+            background: rgba(255, 255, 255, 0.22);
+            color: var(--surface-white);
+            display: grid;
+            place-items: center;
             cursor: pointer;
-            transition: background 0.2s;
         }
-        .modal-close-btn:hover {
-            background: rgba(255, 255, 255, 0.35);
-        }
+        .modal-close-btn img { width: 18px; height: 18px; filter: brightness(0) invert(1); }
         .modal-header-top {
             display: flex;
             align-items: center;
@@ -732,350 +1709,635 @@
             margin-bottom: 0.75rem;
         }
         .modal-icon-wrapper {
-            width: 48px;
-            height: 48px;
+            width: 46px;
+            height: 46px;
             border-radius: 12px;
-            background: rgba(255, 255, 255, 0.2);
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            background: rgba(255, 255, 255, 0.22);
+            display: grid;
+            place-items: center;
         }
+        .modal-icon-wrapper img { width: 24px; height: 24px; filter: brightness(0) invert(1); }
         .modal-tag {
             font-size: 0.78rem;
             font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
             background: rgba(255, 255, 255, 0.25);
             padding: 0.3rem 0.75rem;
             border-radius: 9999px;
         }
-        .modal-header h3 {
-            font-size: 1.6rem;
-            font-weight: 800;
-            line-height: 1.2;
-        }
-        .modal-body {
-            padding: 2rem;
-        }
-        .modal-block {
-            margin-bottom: 1.5rem;
-        }
-        .modal-block:last-child {
-            margin-bottom: 0;
-        }
+        .modal-body { padding: 1.85rem 2rem; }
+        .modal-block { margin-bottom: 1.35rem; }
+        .modal-block:last-child { margin-bottom: 0; }
         .modal-block-label {
             font-size: 0.78rem;
             font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--text-muted);
-            margin-bottom: 0.4rem;
-        }
-        .modal-block p {
-            font-size: 1rem;
-            color: var(--text-main);
-            line-height: 1.6;
+            color: var(--ink-muted);
+            margin-bottom: 0.35rem;
         }
         .modal-metric-card {
-            background: #f8fafc;
-            border-left: 4px solid var(--modal-color, var(--primary));
-            padding: 1rem 1.25rem;
-            border-radius: 0 1rem 1rem 0;
-            margin-top: 0.5rem;
-        }
-        .modal-metric-value {
+            background: var(--surface-slate);
+            padding: 0.9rem 1.1rem;
+            border-radius: 14px;
             font-weight: 800;
-            font-size: 1.05rem;
-            color: var(--modal-color, var(--primary));
+            color: var(--ink-charcoal);
         }
         .modal-footer {
-            padding: 1.25rem 2rem;
-            background: #f8fafc;
-            border-top: 1px solid var(--border);
+            padding: 1.15rem 2rem;
+            background: var(--bg-canvas);
+            border-top: 1px solid var(--border-subtle);
             display: flex;
             justify-content: flex-end;
         }
         .modal-btn-close {
-            background: var(--primary);
-            color: white;
+            background: var(--ink-charcoal);
+            color: var(--surface-white);
             border: none;
             padding: 0.7rem 1.5rem;
-            border-radius: 0.65rem;
+            border-radius: 9999px;
+            font-family: inherit;
             font-weight: 700;
-            font-size: 0.9rem;
             cursor: pointer;
-            transition: background 0.15s;
-        }
-        .modal-btn-close:hover {
-            background: var(--primary-light);
         }
 
-        /* 9. Footer Institucional */
+        /* FOOTER */
         .relief-footer {
-            border-top: 1px solid var(--border);
-            background: white;
-            padding: 3.5rem 2rem 2.5rem 2rem;
+            background: #272B37;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.8);
+            padding: 3rem 1.5rem 2.25rem;
         }
         .footer-inner {
-            max-width: 1300px;
+            max-width: 1320px;
             margin: 0 auto;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 2rem;
+            gap: 1.5rem;
         }
-        .footer-brand h4 {
-            font-size: 1.25rem;
+        .footer-brand-title {
+            color: var(--surface-white);
+            font-family: var(--font-display);
+            font-size: 1.2rem;
             font-weight: 800;
-            color: var(--primary);
             margin-bottom: 0.25rem;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
+            display: block;
         }
-        .footer-brand p {
-            font-size: 0.88rem;
-            color: var(--text-muted);
-        }
+        .footer-brand p { font-size: 0.88rem; color: rgba(255, 255, 255, 0.72); }
         .footer-ods-statement {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            max-width: 480px;
-            line-height: 1.5;
+            font-size: 0.86rem;
+            max-width: 52ch;
+            color: rgba(255, 255, 255, 0.75);
         }
         .footer-copy {
-            width: 100%;
-            border-top: 1px solid var(--border);
-            margin-top: 2rem;
-            padding-top: 1.5rem;
+            max-width: 1320px;
+            margin: 1.75rem auto 0;
+            padding-top: 1.25rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
             text-align: center;
             font-size: 0.82rem;
-            color: #94a3b8;
+            color: rgba(255, 255, 255, 0.6);
         }
 
-        /* Lucide Icon Styles */
-        .lucide-icon {
-            width: 18px !important;
-            height: 18px !important;
-            min-width: 18px !important;
-            min-height: 18px !important;
-            max-width: 18px !important;
-            max-height: 18px !important;
-            object-fit: contain !important;
-            display: inline-block !important;
-            vertical-align: middle !important;
-            flex-shrink: 0 !important;
+        /* RESPONSIVE */
+        @media (max-width: 1080px) {
+            .cards-grid,
+            .ods-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
-        .ods-icon-bubble .lucide-icon {
-            width: 22px !important;
-            height: 22px !important;
-            min-width: 22px !important;
-            min-height: 22px !important;
+        @media (max-width: 960px) {
+            .methodology-sticky {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 2rem;
+            }
+            .sticky-lead { position: static; }
         }
-        .modal-icon-wrapper .lucide-icon {
-            width: 26px !important;
-            height: 26px !important;
-            min-width: 26px !important;
-            min-height: 26px !important;
-            filter: brightness(0) invert(1);
+        @media (max-width: 760px) {
+            .top-nav-inner {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                padding: 0.7rem 1rem;
+                gap: 0.65rem;
+            }
+            .brand-logo { --logo-h: 38px; }
+            .nav-search-slot {
+                order: 3;
+                flex: 1 0 100%;
+                justify-content: center;
+            }
+            .nav-search.is-open {
+                width: min(380px, calc(100vw - 2rem));
+            }
+            .nav-actions {
+                gap: 0.45rem;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+            .nav-quiet-link { display: none; }
+            .nav-user-pill {
+                max-width: 165px;
+            }
+            .page-shell { padding: 1.25rem 1rem 0; }
+            body.hr-operational-home {
+                padding-top: 112px;
+            }
+            .command-center { padding: 1.5rem 1.15rem; border-radius: 22px; }
+            .hero-editorial { min-height: 96vh; min-height: 96svh; padding: 7.5rem 0 5.5rem; }
+            .hero-editorial + .page-shell #nuestra-mision { padding-top: 160px; padding-left: 1rem; padding-right: 1rem; }
+            .manifesto-section { padding: 3rem 0 2.75rem; margin-bottom: 0; }
+            .manifesto-divider { margin-bottom: 3rem; }
+            .cards-grid,
+            .ods-grid { grid-template-columns: minmax(0, 1fr); }
+            .story-card {
+                grid-template-columns: minmax(0, 1fr);
+                padding: 1.5rem;
+            }
+            .story-num-col {
+                flex-direction: row;
+                justify-content: space-between;
+            }
+            .ods-sheet {
+                margin-top: -20px;
+                padding: 3rem 1rem 4rem;
+                border-top-left-radius: 24px;
+                border-top-right-radius: 24px;
+            }
+            .relief-footer { padding: 2.5rem 1rem 5.5rem; }
+            .handred-toast-stack { top: 76px; right: 16px; left: 16px; max-width: none; width: auto; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+            .reveal-line,
+            .hero-lead,
+            .hero-cta-group,
+            .hero-bg-img,
+            .manifesto-pill,
+            .manifesto-copy,
+            .mission-word,
+            .manifesto-divider,
+            .zones-stagger,
+            #cardsGrid .card,
+            .story-card {
+                opacity: 1 !important;
+                transform: none !important;
+            }
+            .zones-title-coral::after {
+                transform: scaleX(1) !important;
+            }
+            .hero-title {
+                opacity: 1 !important;
+                transform: none !important;
+                color: #FFFFFF !important;
+            }
         }
     </style>
 </head>
-<body>
+<body class="hr-editorial {% if es_admin or es_gestor or es_logistica %}hr-operational-home{% else %}hr-has-hero{% endif %}">
+    <script>window.__handredLogoObserverInit = true;</script>
 
-    <!-- 1. Barra de Navegación Superior -->
-    <header class="navbar-header">
-        <div class="navbar-container">
-            <!-- Zona Izquierda: Branding -->
-            <a href="{% url 'home' %}" class="brand" aria-label="HandRed Inicio">
-                <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/globe.svg" width="20" height="20" alt="HandRed Globe">
-                <span>HandRed</span>
+    <header
+        id="topNavBar"
+        class="top-nav-bar {% if es_admin or es_gestor or es_logistica %}is-scrolled{% else %}is-dark{% endif %}"
+        data-has-hero="{% if es_admin or es_gestor or es_logistica %}false{% else %}true{% endif %}">
+        <div class="top-nav-inner">
+            <a href="{% url 'home' %}" class="brand-logo" aria-label="HandRed Inicio">
+                {% include 'includes/_logo.html' %}
             </a>
 
-            <!-- Zona Central: Barra de Búsqueda Integrada -->
-            <div class="search-wrapper">
-                <img class="lucide-icon search-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/search.svg" width="18" height="18" alt="Buscar">
-                <input type="search"
-                       id="searchInput"
-                       class="search-input"
-                       placeholder="Buscar por región, comuna o tipo de emergencia (ej. Biobío, Terremoto)..."
-                       aria-label="Buscar emergencias">
+            <div class="nav-search-slot">
+                <div class="nav-search" id="navSearch">
+                    <button
+                        type="button"
+                        id="searchToggleBtn"
+                        class="nav-search-trigger"
+                        aria-label="Abrir buscador de emergencias"
+                        aria-expanded="false"
+                        aria-controls="searchInput">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"/>
+                            <path d="m20 20-3.5-3.5"/>
+                        </svg>
+                    </button>
+                    <input
+                        type="search"
+                        id="searchInput"
+                        class="nav-search-input"
+                        value="{{ busqueda|default:'' }}"
+                        placeholder="Buscar comuna, región o emergencia..."
+                        aria-label="Buscar emergencias">
+                    <button
+                        type="button"
+                        id="searchClearBtn"
+                        class="nav-search-clear"
+                        aria-label="Limpiar o cerrar búsqueda">&times;</button>
+                </div>
             </div>
 
-            <!-- Zona Derecha: Navegación y Acceso -->
-            <nav class="nav-right">
-                <a href="#metodologia" class="nav-link">Acerca de</a>
-                {% if is_auth or request.session.is_auth %}
-                    <a href="{% url 'listar_ubicaciones' %}" class="nav-link">Ubicaciones y Acopio</a>
-                    {% if es_logistica %}
-                        <a href="{% url 'panel_logistica' %}" class="nav-link">Logística</a>
-                    {% endif %}
-                    {% if es_gestor %}
-                        <a href="{% url 'crear_catastrofe' %}" class="nav-link" style="color: var(--accent);">+ Emergencia</a>
-                    {% endif %}
-                    {% if es_admin %}
-                        <a href="{% url 'gestionar_usuarios_roles' %}" class="nav-link">Usuarios</a>
-                        <a href="{% url 'panel_desbloqueo' %}" class="nav-link">Desbloqueo</a>
-                        <a href="/admin/" class="nav-link">Admin</a>
-                    {% endif %}
-                    <div class="user-profile-menu">
-                        <span class="user-name-badge">
-                            <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/user.svg" width="16" height="16" alt="Usuario">
-                            {{ user|default:'Usuario' }} · {{ rol_activo|default:perfil }}
-                        </span>
-                        <form method="POST" action="{% url 'logout' %}" style="margin: 0; display: inline;">
-                            {% csrf_token %}
-                            <button type="submit" class="btn-auth btn-auth-secondary" title="Cerrar Sesión" style="cursor: pointer; font-family: inherit;">
-                                <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/log-out.svg" width="16" height="16" alt="Salir">
-                                <span>Salir</span>
-                            </button>
-                        </form>
-                    </div>
+            <nav class="nav-actions" aria-label="Acciones principales">
+                <a href="#metodologia" class="nav-quiet-link">Acerca de</a>
+                {% if is_auth %}
+                    <a href="{% url 'mis_donaciones' %}" class="nav-quiet-link">Mis Donaciones</a>
+                    <span class="nav-user-pill" title="{{ user|default:'Usuario' }} · {{ rol_activo|default:perfil }}">
+                        <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/user.svg" alt="Usuario">
+                        <span>{{ user|default:'Usuario' }} · {{ rol_activo|default:perfil }}</span>
+                    </span>
+                    <form method="POST" action="{% url 'logout' %}" style="margin: 0; display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-logout-pill" title="Cerrar Sesión">
+                            <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/log-out.svg" alt="Salir">
+                            <span>Salir</span>
+                        </button>
+                    </form>
                 {% else %}
-                    <a href="{% url 'registro' %}" class="nav-link" style="color: var(--primary); font-weight: 700;">Registrarse</a>
-                    <a href="{% url 'login' %}" class="btn-auth">
-                        <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/log-in.svg" width="16" height="16" alt="Acceder">
-                        <span>Iniciar Sesión</span>
-                    </a>
+                    <a href="{% url 'login' %}" class="nav-login-link">Iniciar Sesión</a>
+                    <a href="{% url 'registro' %}" class="nav-coral-pill">Registrarse</a>
                 {% endif %}
             </nav>
         </div>
     </header>
 
-    <div class="container">
-        {% if messages %}
-        <div class="flash-alerts">
-            {% for message in messages %}
-            <div class="flash-alert {% if 'error' in message.tags or 'warning' in message.tags %}is-error{% endif %}">
-                {{ message }}
+    {% if messages %}
+    <div class="handred-toast-stack" id="handredToastStack" aria-live="polite" aria-atomic="true">
+        {% for message in messages %}
+        <div class="handred-toast" role="status" data-toast>
+            <span class="handred-toast-icon {% if 'success' not in message.tags %}is-neutral{% endif %}" aria-hidden="true">
+                {% if 'success' in message.tags %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                {% else %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+                {% endif %}
+            </span>
+            <div class="handred-toast-body">
+                {% if is_auth and 'Bienvenido' in message.message or is_auth and 'Registro exitoso' in message.message or is_auth and 'iniciado sesión' in message.message %}
+                    <strong class="handred-toast-title">Bienvenido, {{ request.user.first_name|default:user }}</strong>
+                    <p class="handred-toast-desc">{{ message }}</p>
+                {% else %}
+                    <p class="handred-toast-desc handred-toast-desc--solo">{{ message }}</p>
+                {% endif %}
             </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-        <!-- Banner Hero -->
-        <header class="hero">
-            <div class="hero-pill">
-                <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/shield-check.svg" width="18" height="18" alt="shield-check" style="filter: brightness(0) invert(1);">
-                Respuesta Comunitaria Inmediata
+            <button type="button" class="handred-toast-close" aria-label="Cerrar notificación">&times;</button>
+            <div class="handred-toast-progress" aria-hidden="true">
+                <span class="handred-toast-bar"></span>
             </div>
-            <h1>Canal Central de Donaciones Humanitarias</h1>
-            <p>Monitoreo activo, trazabilidad de acopio y recepción transparente de aportes en tiempo real para zonas damnificadas por eventos catastróficos.</p>
-        </header>
-
-        <!-- Barra de Estado de Emergencias -->
-        <div class="status-badge">
-            <span class="indicator {% if total_activas > 0 %}indicator-red{% else %}indicator-green{% endif %}"></span>
-            {% if total_activas > 0 %}
-                <span><strong>Alerta Activa:</strong> Hay {{ total_activas }} evento(s) en curso que requieren víveres, abrigo o aportes urgentes.</span>
-            {% else %}
-                <span><strong>Todo en calma:</strong> No hay emergencias críticas reportadas actualmente en el territorio.</span>
-            {% endif %}
         </div>
+        {% endfor %}
+    </div>
+    {% endif %}
 
-        <!-- 1. ZONAS AFECTADAS (La urgencia inmediata / Llamado a la acción) -->
-        <section class="zones-section">
-            <div class="section-header">
-                <div class="section-pretitle">
-                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/map-pin.svg" width="18" height="18" alt="map-pin">
-                    Prioridad Territorial
+    {% if not es_admin and not es_gestor and not es_logistica %}
+    <section class="hero-editorial" data-surface="dark" aria-label="Presentación HandRed">
+        <img class="hero-bg-img" src="https://images.unsplash.com/photo-1469521669194-babb45599def?auto=format&fit=crop&w=1400&q=80" alt="Territorio de Chile atendido por la red humanitaria HandRed">
+        <div class="hero-content">
+            <div class="reveal-mask">
+                <h1 class="hero-title" aria-label="Coordinamos ayuda donde más urge">
+                    <span class="hero-char">C</span><span class="hero-char">o</span><span class="hero-char">o</span><span class="hero-char">r</span><span class="hero-char">d</span><span class="hero-char">i</span><span class="hero-char">n</span><span class="hero-char">a</span><span class="hero-char">m</span><span class="hero-char">o</span><span class="hero-char">s</span>
+                    <span class="hero-char">a</span><span class="hero-char">y</span><span class="hero-char">u</span><span class="hero-char">d</span><span class="hero-char">a</span>
+                    <span class="hero-char">d</span><span class="hero-char">o</span><span class="hero-char">n</span><span class="hero-char">d</span><span class="hero-char">e</span>
+                    <span class="hero-char">m</span><span class="hero-char">á</span><span class="hero-char">s</span>
+                    <span class="hero-char">u</span><span class="hero-char">r</span><span class="hero-char">g</span><span class="hero-char">e</span>
+                </h1>
+            </div>
+
+            <p class="hero-lead">
+                Conectamos a donantes solidarios con centros de acopio regionales y rutas de despacho verificadas para responder a catástrofes con trazabilidad real.
+            </p>
+
+            <div class="hero-cta-group">
+                <a href="#zonas" class="btn-cta-coral">
+                    <span>Explorar Emergencias</span>
+                    <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/arrow-right.svg" alt="">
+                </a>
+                {% if not is_auth %}
+                <a href="{% url 'registro' %}" class="btn-cta-secondary">Crear Cuenta Solidaria</a>
+                {% else %}
+                <a href="#metodologia" class="btn-cta-secondary">Cómo Funciona</a>
+                {% endif %}
+            </div>
+        </div>
+        <a href="#nuestra-mision" class="hero-scroll-notch" aria-label="Bajar a Nuestra Misión">
+            <svg class="hero-notch-arrow" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" width="20" height="20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+        </a>
+    </section>
+    {% endif %}
+
+    <main class="page-shell">
+        {% if es_admin or es_gestor or es_logistica %}
+            <section class="command-center" data-surface="dark" aria-label="Centro de mando operativo">
+                <div class="command-top">
+                    <div>
+                        <div class="command-role-tag">
+                            <span class="command-role-dot" aria-hidden="true"></span>
+                            <span>Centro de Mando · {{ rol_activo }}</span>
+                        </div>
+                        <h1 class="command-greeting">
+                            <span class="title-on-dark-muted">Hola {{ request.user.username|default:user }},</span>
+                            <span class="cmd-highlight num-tabular">hay {{ total_activas }} emergencia{{ total_activas|pluralize:"s" }} activa{{ total_activas|pluralize:"s" }}</span> hoy
+                        </h1>
+                        <p class="command-sub">
+                            Accede directamente a tus módulos operativos de coordinación territorial, despacho humanitario y control de cuentas sin salir de la portada.
+                        </p>
+                    </div>
+                    <a href="#zonas" class="command-jump-btn">
+                        <span>Ver Campañas</span>
+                        <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/arrow-down.svg" alt="">
+                    </a>
                 </div>
-                <h2>Zonas Afectadas y Alertas Vigentes</h2>
-                <p>Explora cada foco de emergencia, conoce las necesidades del sector y canaliza tu donación directamente a los damnificados.</p>
+
+                <h2 class="sr-only">Módulos operativos</h2>
+                <div class="bento-grid">
+                    {% if es_gestor %}
+                    <a href="{% url 'crear_catastrofe' %}" class="bento-card bento-card--beige">
+                        <div class="bento-card-top">
+                            <span class="bento-icon">
+                                <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/plus-circle.svg" alt="">
+                            </span>
+                            <img class="bento-arrow" src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/arrow-up-right.svg" alt="">
+                        </div>
+                        <div>
+                            <h3>+ Nueva Emergencia</h3>
+                            <p>Publica una alerta territorial y habilita recepción inmediata de aportes.</p>
+                        </div>
+                    </a>
+
+                    <a href="{% url 'listar_ubicaciones' %}" class="bento-card bento-card--tea">
+                        <div class="bento-card-top">
+                            <span class="bento-icon">
+                                <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/map-pin.svg" alt="">
+                            </span>
+                            <img class="bento-arrow" src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/arrow-up-right.svg" alt="">
+                        </div>
+                        <div>
+                            <h3>Ubicaciones y Acopio</h3>
+                            <p>Administra comunas prioritarias y centros de recepción disponibles.</p>
+                        </div>
+                    </a>
+                    {% elif es_logistica %}
+                    <a href="{% url 'listar_ubicaciones' %}" class="bento-card bento-card--tea">
+                        <div class="bento-card-top">
+                            <span class="bento-icon">
+                                <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/map-pin.svg" alt="">
+                            </span>
+                            <img class="bento-arrow" src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/arrow-up-right.svg" alt="">
+                        </div>
+                        <div>
+                            <h3>Directorio Territorial</h3>
+                            <p>Consulta comunas de destino y fichas de centros de acopio en ruta.</p>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {% if es_logistica %}
+                    <a href="{% url 'panel_logistica' %}" class="bento-card {% if es_gestor %}bento-card--glass{% else %}bento-card--beige{% endif %}">
+                        <div class="bento-card-top">
+                            <span class="bento-icon">
+                                <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/truck.svg" alt="">
+                            </span>
+                            <img class="bento-arrow" src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/arrow-up-right.svg" alt="">
+                        </div>
+                        <div>
+                            <h3>Logística y Despachos</h3>
+                            <p>Supervisa centros operativos y avanza el estado de cada envío.</p>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {% if es_admin %}
+                    <a href="{% url 'gestionar_usuarios_roles' %}" class="bento-card bento-card--glass">
+                        <div class="bento-card-top">
+                            <span class="bento-icon">
+                                <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/users.svg" alt="">
+                            </span>
+                            <img class="bento-arrow" src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/arrow-up-right.svg" alt="">
+                        </div>
+                        <div>
+                            <h3>Usuarios y Roles</h3>
+                            <p>Crea cuentas operativas y asigna permisos de gestión o transporte.</p>
+                        </div>
+                    </a>
+
+                    <a href="{% url 'panel_desbloqueo' %}" class="bento-card bento-card--glass">
+                        <div class="bento-card-top">
+                            <span class="bento-icon">
+                                <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/shield-alert.svg" alt="">
+                            </span>
+                            <img class="bento-arrow" src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/arrow-up-right.svg" alt="">
+                        </div>
+                        <div>
+                            <h3>Panel de Desbloqueo</h3>
+                            <p>Audita intentos fallidos y reactiva cuentas suspendidas por seguridad.</p>
+                        </div>
+                    </a>
+
+                    <a href="/admin/" class="bento-card bento-card--glass">
+                        <div class="bento-card-top">
+                            <span class="bento-icon">
+                                <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/sliders-horizontal.svg" alt="">
+                            </span>
+                            <img class="bento-arrow" src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/arrow-up-right.svg" alt="">
+                        </div>
+                        <div>
+                            <h3>Administración del Sistema</h3>
+                            <p>Gestión directa de registros, grupos de permisos y cuentas.</p>
+                        </div>
+                    </a>
+                    {% endif %}
+                </div>
+            </section>
+        {% endif %}
+
+        <section class="manifesto-section" id="nuestra-mision" aria-label="Nuestra misión">
+            <span class="manifesto-pill">
+                <span class="mission-live-dot" aria-hidden="true"></span>
+                <span>Nuestra Misión</span>
+            </span>
+            <p class="manifesto-copy" id="manifestoText">
+                <span class="mission-word">En</span>
+                <span class="mission-word">cada</span>
+                <span class="mission-word">emergencia</span>
+                <span class="mission-word">en</span>
+                <span class="mission-word">Chile</span>
+                <span class="mission-word">transformamos</span>
+                <span class="mission-word">la</span>
+                <span class="mission-word">solidaridad</span>
+                <span class="mission-word">ciudadana</span>
+                <span class="mission-word">en</span>
+                <span class="mission-word" data-accent="coral">insumos</span>
+                <span class="mission-word" data-accent="coral">verificados,</span>
+                <span class="mission-word" data-accent="coral">acopio</span>
+                <span class="mission-word" data-accent="coral">ordenado</span>
+                <span class="mission-word">y</span>
+                <span class="mission-word" data-accent="coral">entregas</span>
+                <span class="mission-word" data-accent="coral">trazables</span>
+                <span class="mission-word">hasta</span>
+                <span class="mission-word">las</span>
+                <span class="mission-word">familias</span>
+                <span class="mission-word">afectadas</span>
+            </p>
+        </section>
+        <div class="manifesto-divider" aria-hidden="true"></div>
+
+        <section class="zones-section" id="zonas">
+            <div class="zones-header">
+                <div>
+                    <div class="zones-count-pill zones-stagger" style="--stagger-delay: 0ms;" aria-live="polite">
+                        <span class="zones-pulse-dot" aria-hidden="true"></span>
+                        <span id="zonesCountText">Mostrando {{ catastrofes|length }} campaña{{ catastrofes|length|pluralize:"s" }}</span>
+                    </div>
+                    <h2 class="zones-stagger" style="--stagger-delay: 45ms;">Zonas Afectadas <span class="zones-title-coral">y Campañas</span></h2>
+                    <p class="zones-stagger" style="--stagger-delay: 95ms;">Filtra por tipo de catástrofe o escribe una comuna o región en el buscador superior para encontrar una causa activa.</p>
+                </div>
             </div>
 
+            <div class="filter-pills zones-stagger" id="filterPillsBar" style="--stagger-delay: 155ms;" role="tablist" aria-label="Filtrar emergencias por tipo">
+                <span class="filter-sliding-pill" id="filterSlidingPill" aria-hidden="true"></span>
+                <button type="button" class="filter-pill is-active" data-filter-type="ALL">
+                    <span class="filter-pill-dot" aria-hidden="true"></span>
+                    <span>Todas</span>
+                </button>
+                <button type="button" class="filter-pill" data-filter-type="TERREMOTO">
+                    <span class="filter-pill-dot" aria-hidden="true"></span>
+                    <span>Terremoto</span>
+                </button>
+                <button type="button" class="filter-pill" data-filter-type="TSUNAMI">
+                    <span class="filter-pill-dot" aria-hidden="true"></span>
+                    <span>Tsunami</span>
+                </button>
+                <button type="button" class="filter-pill" data-filter-type="INCENDIO">
+                    <span class="filter-pill-dot" aria-hidden="true"></span>
+                    <span>Incendio Forestal</span>
+                </button>
+                <button type="button" class="filter-pill" data-filter-type="INUNDACION">
+                    <span class="filter-pill-dot" aria-hidden="true"></span>
+                    <span>Inundación</span>
+                </button>
+            </div>
+
+            {% if catastrofes %}
             <div class="cards-grid" id="cardsGrid">
                 {% for c in catastrofes %}
-                    <article class="card">
-                        <div class="card-img-wrapper">
-                            <span class="card-tag">{{ c.get_tipo_display }}</span>
-                            {% if c.activa %}
-                                <span class="card-status-pill status-pill-active">
-                                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/circle-alert.svg" width="14" height="14" alt="circle-alert" style="filter: brightness(0) invert(1);">
-                                    Activa
-                                </span>
-                            {% else %}
-                                <span class="card-status-pill status-pill-closed">
-                                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/circle-check.svg" width="14" height="14" alt="circle-check" style="filter: brightness(0) invert(1);">
-                                    Finalizada
-                                </span>
-                            {% endif %}
-                            <img class="card-img" src="{{ c.imagen_url }}" alt="{{ c.titulo }}">
-                        </div>
-                        <div class="card-body">
-                            <div>
-                                <h3>{{ c.titulo }}</h3>
-                                <p class="card-location">
-                                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/map-pin.svg" width="18" height="18" alt="map-pin">
-                                    <span>{{ c.ubicacion }}</span>
-                                </p>
-                                <p class="card-desc">{{ c.descripcion|truncatewords:24 }}</p>
-                            </div>
-                            {% if c.activa %}
-                                <a href="{% url 'detalle_y_donar' c.id %}" class="btn-donate">Aportar a esta Causa</a>
-                            {% else %}
-                                <a href="{% url 'detalle_y_donar' c.id %}" class="btn-donate" style="background: #64748b; box-shadow: none;">Ver Historial (Cerrada)</a>
-                            {% endif %}
-                        </div>
-                    </article>
-                {% empty %}
-                    <div style="grid-column: 1 / -1; padding: 3rem; text-align: center; background: white; border-radius: 1.5rem; border: 1px dashed var(--border);">
-                        <p style="color: var(--text-muted); font-size: 1.1rem;">No hay catástrofes registradas actualmente en el sistema.</p>
+                <article class="card" data-tipo="{{ c.tipo }}">
+                    <div class="card-img-wrapper">
+                        <span class="card-tag">{{ c.get_tipo_display }}</span>
+                        {% if c.activa %}
+                            <span class="card-status-pill status-pill-active">
+                                <span class="status-pulse" aria-hidden="true"></span>
+                                Activa
+                            </span>
+                        {% else %}
+                            <span class="card-status-pill status-pill-closed">Finalizada</span>
+                        {% endif %}
+                        <img class="card-img" src="{{ c.imagen_url }}" alt="{{ c.titulo }}">
                     </div>
+                    <div class="card-body">
+                        <div>
+                            <span class="card-location">
+                                <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/map-pin.svg" alt="">
+                                <span>{{ c.ubicacion }}</span>
+                            </span>
+                            <h3>{{ c.titulo }}</h3>
+                            <p class="card-desc">{{ c.descripcion|truncatewords:24 }}</p>
+                        </div>
+                        <div class="card-actions">
+                            {% if c.activa %}
+                                <a href="{% url 'detalle_y_donar' c.id %}" class="btn-donate">Aportar a esta Causa →</a>
+                            {% else %}
+                                <a href="{% url 'detalle_y_donar' c.id %}" class="btn-donate btn-donate--closed">Ver Historial →</a>
+                            {% endif %}
+                            {% if es_gestor %}
+                                <a href="{% url 'editar_catastrofe' c.id %}" class="btn-edit-inline" title="Editar emergencia">Editar</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
                 {% endfor %}
             </div>
 
-            <!-- Aviso interactivo para búsquedas sin coincidencia -->
-            <div id="noResultsNotice" style="display: none; padding: 3rem 2rem; text-align: center; background: white; border-radius: 1.5rem; border: 1px dashed var(--border); margin-top: 1.5rem;">
-                <p style="color: var(--text-muted); font-size: 1.05rem; font-weight: 700;">No se encontraron emergencias que coincidan con tu búsqueda.</p>
-                <p style="color: #94a3b8; font-size: 0.88rem; margin-top: 0.35rem;">Intenta con el nombre de otra comuna, región o tipo de evento (ej. Biobío, Valparaíso, Terremoto).</p>
+            <div class="empty-filter-box" id="noResultsNotice" style="display: none;">
+                <h3>No encontramos emergencias con ese filtro</h3>
+                <p>Prueba otra palabra clave o vuelve a mostrar todas las campañas disponibles.</p>
+                <button type="button" class="btn-reset-filters" id="resetFiltersBtn">Mostrar todas las emergencias</button>
             </div>
+            {% else %}
+            <div class="empty-filter-box">
+                <h3>No hay emergencias registradas en este momento</h3>
+                <p>Cuando se publique una alerta territorial aparecerá inmediatamente en este directorio.</p>
+            </div>
+            {% endif %}
         </section>
 
-        <!-- 2. METODOLOGÍA: ¿CÓMO SE CANALIZA TU AYUDA? -->
-        <section class="methodology-section" id="metodologia">
-            <div class="section-header">
-                <div class="section-pretitle">
-                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/shield-check.svg" width="18" height="18" alt="shield-check">
-                    Metodología de Canalización
-                </div>
-                <h2>¿Cómo se canaliza tu ayuda?</h2>
-                <p>Tres etapas coordinadas para garantizar que cada aporte llegue seguro, directo y verificado a las familias que lo necesitan.</p>
+        <section class="methodology-sticky" id="metodologia">
+            <div class="sticky-lead">
+                <h2>
+                    <span class="title-muted">Las catástrofes no avisan.</span>
+                    <span class="marker-highlight">Nosotros coordinamos la ayuda</span>
+                </h2>
+                <p>
+                    Cada aporte pasa por un flujo claro de detección territorial, validación en centro de acopio y despacho logístico para evitar duplicidades y retrasos.
+                </p>
             </div>
 
-            <div class="steps-grid">
-                <div class="step-card">
-                    <div class="step-number">01</div>
-                    <h4>Detección en tiempo real</h4>
-                    <p>Equipos locales, autoridades en terreno y voluntarios reportan las carencias críticas minuto a minuto para activar campañas prioritarias.</p>
-                </div>
-                <div class="step-card">
-                    <div class="step-number">02</div>
-                    <h4>Compromiso Solidario</h4>
-                    <p>Eliges la catástrofe y el tipo de aporte: alimentos de larga vida, frazadas o transferencias monetarias transparentes para compras locales.</p>
-                </div>
-                <div class="step-card">
-                    <div class="step-number">03</div>
-                    <h4>Distribución Directa</h4>
-                    <p>Los centros de acopio y transportistas asociados consolidan los envíos y entregan la ayuda sin desvíos directamente a las comunidades.</p>
-                </div>
+            <div class="story-steps">
+                <article class="story-card">
+                    <div class="story-num-col">
+                        <span class="story-num num-tabular">01</span>
+                        <span class="story-icon-tile">
+                            <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/radar.svg" alt="">
+                        </span>
+                    </div>
+                    <div>
+                        <h3>Detección Territorial</h3>
+                        <p>Equipos comunales y coordinadores registran focos críticos, ubican sectores damnificados y habilitan centros de acopio operativos cercanos.</p>
+                    </div>
+                </article>
+
+                <article class="story-card">
+                    <div class="story-num-col">
+                        <span class="story-num num-tabular">02</span>
+                        <span class="story-icon-tile">
+                            <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/package-check.svg" alt="">
+                        </span>
+                    </div>
+                    <div>
+                        <h3>Compromiso Trazable</h3>
+                        <p>Cada donante selecciona una emergencia activa y registra víveres, abrigo o aportes económicos asociados directamente a su folio y campaña.</p>
+                    </div>
+                </article>
+
+                <article class="story-card">
+                    <div class="story-num-col">
+                        <span class="story-num num-tabular">03</span>
+                        <span class="story-icon-tile">
+                            <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/truck.svg" alt="">
+                        </span>
+                    </div>
+                    <div>
+                        <h3>Distribución Directa</h3>
+                        <p>Transportistas y coordinadores verifican la recepción, despachan la carga hacia el territorio afectado y actualizan cada entrega hasta su cierre.</p>
+                    </div>
+                </article>
             </div>
         </section>
+    </main>
 
-        <!-- 3. COMPROMISO CON LA AGENDA 2030: ODS 11, ODS 13 Y ODS 17 -->
-        <section class="ods-section">
-            <div class="section-header">
-                <div class="section-pretitle">
-                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/globe.svg" width="18" height="18" alt="globe">
-                    Agenda 2030 Naciones Unidas
+    <section class="ods-sheet" data-surface="dark" aria-label="Compromiso ODS 11, 13 y 17">
+        <div class="ods-sheet-inner">
+            <div class="ods-sheet-head">
+                <div>
+                    <h2>Compromiso con los <span class="title-on-dark-coral">ODS 11, 13 y 17</span></h2>
+                    <p>
+                        Articulamos la respuesta humanitaria en torno al <strong>ODS 11</strong>, el <strong>ODS 13</strong> y el <strong>ODS 17</strong> de la Agenda 2030 de la ONU. Haz clic en cualquier tarjeta para explorar su impacto.
+                    </p>
                 </div>
-                <h2>Compromiso con los ODS 11, 13 y 17</h2>
-                <p>En HandRed articulamos la respuesta humanitaria en torno al <strong>ODS 11 (Ciudades y Comunidades Sostenibles)</strong>, el <strong>ODS 13 (Acción por el Clima)</strong> y el <strong>ODS 17 (Alianzas para Lograr los Objetivos)</strong>, conectando a ciudadanos donantes, centros de acopio regionales y transporte logístico ante catástrofes.</p>
             </div>
 
             <div class="ods-grid">
-                <!-- ODS 11 -->
-                <div class="ods-card" style="--ods-color: #FD9D24;"
+                <div class="ods-card" style="--ods-color: #FD9D24; --ods-ink: #333745;"
                      tabindex="0"
                      role="button"
                      aria-haspopup="dialog"
@@ -1090,7 +2352,7 @@
                         <div class="ods-card-top">
                             <span class="ods-badge">ODS 11</span>
                             <div class="ods-icon-bubble">
-                                <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/building-2.svg" width="22" height="22" alt="building-2">
+                                <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/building-2.svg" alt="ODS 11">
                             </div>
                         </div>
                         <h3 class="ods-card-title">Ciudades y Comunidades Sostenibles</h3>
@@ -1098,11 +2360,10 @@
                     </div>
                     <div class="ods-card-footer">
                         <span class="ods-metric-pill">Resiliencia urbana</span>
-                        <span class="btn-view-ods">Ver impacto <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/arrow-right.svg" width="14" height="14" alt="arrow-right"></span>
+                        <span class="btn-view-ods">Ver impacto <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/arrow-right.svg" alt=""></span>
                     </div>
                 </div>
 
-                <!-- ODS 13 -->
                 <div class="ods-card" style="--ods-color: #3F7E44;"
                      tabindex="0"
                      role="button"
@@ -1118,7 +2379,7 @@
                         <div class="ods-card-top">
                             <span class="ods-badge">ODS 13</span>
                             <div class="ods-icon-bubble">
-                                <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/flame.svg" width="22" height="22" alt="flame">
+                                <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/flame.svg" alt="ODS 13">
                             </div>
                         </div>
                         <h3 class="ods-card-title">Acción por el Clima</h3>
@@ -1126,12 +2387,11 @@
                     </div>
                     <div class="ods-card-footer">
                         <span class="ods-metric-pill">Adaptación climática</span>
-                        <span class="btn-view-ods">Ver impacto <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/arrow-right.svg" width="14" height="14" alt="arrow-right"></span>
+                        <span class="btn-view-ods">Ver impacto <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/arrow-right.svg" alt=""></span>
                     </div>
                 </div>
 
-                <!-- ODS 17 -->
-                <div class="ods-card" style="--ods-color: var(--ods-17);"
+                <div class="ods-card" style="--ods-color: #19486A;"
                      tabindex="0"
                      role="button"
                      aria-haspopup="dialog"
@@ -1146,7 +2406,7 @@
                         <div class="ods-card-top">
                             <span class="ods-badge">ODS 17</span>
                             <div class="ods-icon-bubble">
-                                <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/handshake.svg" width="22" height="22" alt="handshake">
+                                <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/handshake.svg" alt="ODS 17">
                             </div>
                         </div>
                         <h3 class="ods-card-title">Alianzas para Lograr los Objetivos</h3>
@@ -1154,27 +2414,26 @@
                     </div>
                     <div class="ods-card-footer">
                         <span class="ods-metric-pill">Red colaborativa</span>
-                        <span class="btn-view-ods">Ver impacto <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/arrow-right.svg" width="14" height="14" alt="arrow-right"></span>
+                        <span class="btn-view-ods">Ver impacto <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/arrow-right.svg" alt=""></span>
                     </div>
                 </div>
             </div>
-        </section>
-    </div>
+        </div>
+    </section>
 
-    <!-- 8. ÚNICO MODAL REUTILIZABLE CON ELEMENTO <dialog> NATIVO HTML5 -->
     <dialog id="odsDialog" class="ods-dialog" aria-labelledby="modalTitle">
         <div class="modal-card">
             <header class="modal-header" id="modalHeader">
                 <button type="button" class="modal-close-btn" id="modalCloseBtn" aria-label="Cerrar modal">
-                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/x.svg" width="18" height="18" alt="x" style="filter: brightness(0) invert(1);">
+                    <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/x.svg" alt="Cerrar">
                 </button>
                 <div class="modal-header-top">
                     <div class="modal-icon-wrapper">
-                        <img class="lucide-icon" id="modalIcon" src="" alt="Icono ODS">
+                        <img id="modalIcon" src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/globe.svg" alt="Icono ODS">
                     </div>
                     <span class="modal-tag" id="modalTag">ODS</span>
                 </div>
-                <h3 id="modalTitle">Título ODS</h3>
+                <h2 id="modalTitle">Título ODS</h2>
             </header>
             <div class="modal-body">
                 <div class="modal-block">
@@ -1183,13 +2442,11 @@
                 </div>
                 <div class="modal-block">
                     <div class="modal-block-label">Métrica de Impacto Verificable</div>
-                    <div class="modal-metric-card">
-                        <div class="modal-metric-value" id="modalMetric">Métrica</div>
-                    </div>
+                    <div class="modal-metric-card" id="modalMetric">Métrica</div>
                 </div>
                 <div class="modal-block">
                     <div class="modal-block-label">Pilar de Acción Operativa</div>
-                    <p id="modalAction" style="color: #475569; font-size: 0.92rem;">Acción</p>
+                    <p id="modalAction" style="color: #555B6E; font-size: 0.94rem;">Acción</p>
                 </div>
             </div>
             <footer class="modal-footer">
@@ -1198,18 +2455,16 @@
         </div>
     </dialog>
 
-    <!-- 9. Footer Institucional -->
-    <footer class="relief-footer">
+    <footer class="relief-footer footer-dark" data-surface="dark">
         <div class="footer-inner">
             <div class="footer-brand">
-                <h4>
-                    <img class="lucide-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/globe.svg" width="20" height="20" alt="globe">
-                    HandRed
-                </h4>
+                <a href="{% url 'home' %}" class="footer-brand-logo" aria-label="HandRed Inicio" style="--logo-h: 64px; display: inline-flex; margin-bottom: 0.45rem;">
+                    {% include 'includes/_logo.html' %}
+                </a>
                 <p>Red Solidaria ante Catástrofes y Emergencias Humanitarias</p>
             </div>
             <div class="footer-ods-statement">
-                Comprometidos activamente con el ODS 17 de la Agenda 2030 de la ONU (Alianzas para Lograr los Objetivos). Plataforma abierta, colaborativa y transparente.
+                Comprometidos con los ODS 11, 13 y 17 de la Agenda 2030 de la ONU. Plataforma abierta, colaborativa y transparente.
             </div>
         </div>
         <div class="footer-copy">
@@ -1217,36 +2472,420 @@
         </div>
     </footer>
 
-    <!-- Scripts: Interactividad de <dialog> y Filtro en Tiempo Real -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            // --- 1. Filtro en tiempo real para Zonas Afectadas ---
+            const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            // --- 0. Topbar fija transparente sobre Hero -> fondo claro translúcido al scrollear ---
+            const topNavBar = document.getElementById('topNavBar');
+            const hasHero = topNavBar && topNavBar.dataset.hasHero === 'true';
+
+            function syncTopNavScrollState() {
+                if (!topNavBar) return;
+                if (!hasHero) {
+                    topNavBar.classList.remove('is-dark');
+                    topNavBar.classList.add('is-scrolled');
+                    document.body.style.paddingTop = `${Math.ceil(topNavBar.getBoundingClientRect().height)}px`;
+                    return;
+                }
+                const scrolled = window.scrollY > 30;
+                topNavBar.classList.toggle('is-dark', !scrolled);
+                topNavBar.classList.toggle('is-scrolled', scrolled);
+            }
+
+            if (topNavBar) {
+                let navTicking = false;
+                const scheduleNavSync = () => {
+                    if (navTicking) return;
+                    navTicking = true;
+                    requestAnimationFrame(() => {
+                        navTicking = false;
+                        syncTopNavScrollState();
+                    });
+                };
+                window.addEventListener('scroll', scheduleNavSync, { passive: true });
+                window.addEventListener('resize', scheduleNavSync, { passive: true });
+                syncTopNavScrollState();
+            }
+
+            // --- 0.5 Toast Pop-up flotante de mensajes Django (auto-cierre 2.8s) ---
+            const toastNodes = document.querySelectorAll('[data-toast]');
+            toastNodes.forEach((toast) => {
+                let remainingMs = 2800;
+                let startedAt = Date.now();
+                let dismissTimer = null;
+                let closed = false;
+
+                const dismissToast = () => {
+                    if (closed) return;
+                    closed = true;
+                    if (dismissTimer) clearTimeout(dismissTimer);
+                    toast.classList.remove('is-shown');
+                    toast.classList.add('is-leaving');
+                    window.setTimeout(() => {
+                        const stack = toast.parentElement;
+                        toast.remove();
+                        if (stack && !stack.querySelector('[data-toast]')) {
+                            stack.remove();
+                        }
+                    }, 350);
+                };
+
+                const scheduleDismiss = (delay) => {
+                    if (dismissTimer) clearTimeout(dismissTimer);
+                    startedAt = Date.now();
+                    dismissTimer = window.setTimeout(dismissToast, delay);
+                };
+
+                requestAnimationFrame(() => {
+                    toast.classList.add('is-shown');
+                    scheduleDismiss(remainingMs);
+                });
+
+                const closeBtn = toast.querySelector('.handred-toast-close');
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', dismissToast);
+                }
+
+                toast.addEventListener('mouseenter', () => {
+                    if (closed) return;
+                    if (dismissTimer) clearTimeout(dismissTimer);
+                    remainingMs = Math.max(250, remainingMs - (Date.now() - startedAt));
+                    toast.classList.add('is-paused');
+                });
+
+                toast.addEventListener('mouseleave', () => {
+                    if (closed) return;
+                    toast.classList.remove('is-paused');
+                    scheduleDismiss(remainingMs);
+                });
+            });
+
+            // --- 1. Buscador central en píldora expansible + filtrado instantáneo ---
+            const navSearch = document.getElementById('navSearch');
+            const searchToggleBtn = document.getElementById('searchToggleBtn');
+            const searchClearBtn = document.getElementById('searchClearBtn');
             const searchInput = document.getElementById('searchInput');
+            const zonasSection = document.getElementById('zonas');
+            const heroSection = document.querySelector('.hero-editorial');
+            const filterPills = document.querySelectorAll('.filter-pill');
             const cards = document.querySelectorAll('#cardsGrid .card');
             const noResultsNotice = document.getElementById('noResultsNotice');
+            const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+            let activeType = 'ALL';
+            let scrolledToResultsInGesture = false;
 
-            if (searchInput && cards.length > 0) {
-                searchInput.addEventListener('input', () => {
-                    const query = searchInput.value.toLowerCase().trim();
-                    let visibleCount = 0;
+            const normalizeText = (str) => (str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
 
-                    cards.forEach(card => {
-                        const content = card.textContent.toLowerCase();
-                        if (content.includes(query)) {
-                            card.style.display = 'flex';
-                            visibleCount++;
-                        } else {
-                            card.style.display = 'none';
+            function openSearchPill() {
+                if (!navSearch) return;
+                navSearch.classList.add('is-open');
+                if (searchToggleBtn) searchToggleBtn.setAttribute('aria-expanded', 'true');
+                if (searchInput) {
+                    requestAnimationFrame(() => searchInput.focus());
+                }
+            }
+
+            function closeSearchPill() {
+                if (!navSearch) return;
+                navSearch.classList.remove('is-open');
+                if (searchToggleBtn) searchToggleBtn.setAttribute('aria-expanded', 'false');
+                scrolledToResultsInGesture = false;
+            }
+
+            function scrollToZonesIfHeroVisible(forceScroll) {
+                if (!zonasSection) return;
+                if (forceScroll) {
+                    zonasSection.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+                    return;
+                }
+                if (scrolledToResultsInGesture || !heroSection) return;
+                const heroRect = heroSection.getBoundingClientRect();
+                if (heroRect.bottom > 140) {
+                    scrolledToResultsInGesture = true;
+                    zonasSection.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+                }
+            }
+
+            const filterPillsBar = document.getElementById('filterPillsBar');
+            const filterSlidingPill = document.getElementById('filterSlidingPill');
+            const zonesCountText = document.getElementById('zonesCountText');
+
+            cards.forEach((card, idx) => {
+                card.style.setProperty('--card-stagger', `${Math.min(idx, 9) * 70}ms`);
+            });
+
+            function syncSlidingPill(targetPill) {
+                if (!filterPillsBar || !filterSlidingPill) return;
+                const activeBtn = targetPill || filterPillsBar.querySelector('.filter-pill.is-active');
+                if (!activeBtn) return;
+                filterPillsBar.classList.add('has-slider');
+                filterSlidingPill.style.width = `${activeBtn.offsetWidth}px`;
+                filterSlidingPill.style.height = `${activeBtn.offsetHeight}px`;
+                filterSlidingPill.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
+            }
+
+            syncSlidingPill();
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => syncSlidingPill());
+            }
+            window.addEventListener('resize', () => syncSlidingPill(), { passive: true });
+
+            function applyEmergencyFilters(animateCards = false) {
+                const query = normalizeText(searchInput ? searchInput.value : '');
+                let visibleCount = 0;
+
+                if (animateCards) {
+                    cards.forEach((card) => card.classList.remove('is-filtering'));
+                    if (cards.length) void cards[0].offsetWidth;
+                }
+
+                cards.forEach((card) => {
+                    const cardType = (card.dataset.tipo || '').toUpperCase();
+                    const matchesType = (activeType === 'ALL') || (cardType === activeType);
+                    const content = normalizeText(card.textContent);
+                    const matchesQuery = !query || content.includes(query);
+
+                    if (matchesType && matchesQuery) {
+                        card.style.display = 'flex';
+                        if (animateCards && !prefersReducedMotion) {
+                            card.style.setProperty('--filter-stagger', `${Math.min(visibleCount, 8) * 45}ms`);
+                            card.classList.add('is-filtering');
                         }
-                    });
+                        visibleCount++;
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
 
-                    if (noResultsNotice) {
-                        noResultsNotice.style.display = (visibleCount === 0) ? 'block' : 'none';
+                if (zonesCountText) {
+                    zonesCountText.textContent = visibleCount === 1
+                        ? 'Mostrando 1 campaña'
+                        : `Mostrando ${visibleCount} campañas`;
+                }
+
+                if (noResultsNotice) {
+                    noResultsNotice.style.display = (cards.length > 0 && visibleCount === 0) ? 'block' : 'none';
+                }
+            }
+
+            applyEmergencyFilters(false);
+
+            if (searchToggleBtn) {
+                searchToggleBtn.addEventListener('click', () => {
+                    if (navSearch && !navSearch.classList.contains('is-open')) {
+                        openSearchPill();
+                    } else if (searchInput) {
+                        searchInput.focus();
                     }
                 });
             }
 
-            // --- 2. Modal Interactivo ODS ---
+            if (searchClearBtn) {
+                searchClearBtn.addEventListener('click', () => {
+                    if (searchInput) searchInput.value = '';
+                    applyEmergencyFilters(true);
+                    closeSearchPill();
+                    if (searchToggleBtn) searchToggleBtn.focus();
+                });
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener('input', () => {
+                    applyEmergencyFilters(true);
+                    if (searchInput.value.trim().length > 0) {
+                        scrollToZonesIfHeroVisible(false);
+                    } else {
+                        scrolledToResultsInGesture = false;
+                    }
+                });
+
+                searchInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        applyEmergencyFilters(true);
+                        scrollToZonesIfHeroVisible(true);
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        if (!searchInput.value.trim()) {
+                            closeSearchPill();
+                            if (searchToggleBtn) searchToggleBtn.focus();
+                        } else {
+                            searchInput.value = '';
+                            applyEmergencyFilters(true);
+                            scrolledToResultsInGesture = false;
+                        }
+                    }
+                });
+            }
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    const tag = (document.activeElement && document.activeElement.tagName) || '';
+                    const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (document.activeElement && document.activeElement.isContentEditable);
+                    if (!isEditable) {
+                        e.preventDefault();
+                        openSearchPill();
+                    }
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!navSearch || !navSearch.classList.contains('is-open')) return;
+                if (!navSearch.contains(e.target) && (!searchInput || !searchInput.value.trim())) {
+                    closeSearchPill();
+                }
+            });
+
+            if (searchInput && searchInput.value.trim()) {
+                openSearchPill();
+                applyEmergencyFilters(false);
+            }
+
+            filterPills.forEach((pill) => {
+                pill.addEventListener('click', () => {
+                    activeType = pill.dataset.filterType || 'ALL';
+                    filterPills.forEach((btn) => btn.classList.toggle('is-active', btn === pill));
+                    syncSlidingPill(pill);
+                    applyEmergencyFilters(true);
+                });
+            });
+
+            if (resetFiltersBtn) {
+                resetFiltersBtn.addEventListener('click', () => {
+                    activeType = 'ALL';
+                    if (searchInput) searchInput.value = '';
+                    let allPill = null;
+                    filterPills.forEach((btn) => {
+                        const isAll = btn.dataset.filterType === 'ALL';
+                        btn.classList.toggle('is-active', isAll);
+                        if (isAll) allPill = btn;
+                    });
+                    syncSlidingPill(allPill);
+                    applyEmergencyFilters(true);
+                    closeSearchPill();
+                });
+            }
+
+            // --- 2. Manifiesto "Nuestra Misión": Scroll-Linked Reading Reveal + Píldora + Línea Divisoria ---
+            const heroScrollNotch = document.querySelector('.hero-scroll-notch');
+            const manifestoSection = document.getElementById('nuestra-mision') || document.querySelector('.manifesto-section');
+            if (heroScrollNotch && manifestoSection) {
+                heroScrollNotch.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    manifestoSection.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+                });
+            }
+            const manifestoPill = manifestoSection ? manifestoSection.querySelector('.manifesto-pill') : null;
+            const manifestoEl = document.getElementById('manifestoText');
+            const missionWords = manifestoEl ? Array.from(manifestoEl.querySelectorAll('.mission-word')) : [];
+            const manifestoDivider = document.querySelector('.manifesto-divider');
+            const zonesSection = document.getElementById('zonas');
+
+            if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+                if (manifestoSection) manifestoSection.classList.add('is-visible');
+                if (manifestoPill) manifestoPill.classList.add('is-visible');
+                missionWords.forEach((word) => word.classList.add('is-lit'));
+                if (manifestoDivider) manifestoDivider.classList.add('is-visible');
+                if (zonesSection) zonesSection.classList.add('is-visible');
+            } else {
+                if (manifestoPill) {
+                    const pillObserver = new IntersectionObserver((entries, observer) => {
+                        entries.forEach((entry) => {
+                            if (!entry.isIntersecting) return;
+                            entry.target.classList.add('is-visible');
+                            observer.unobserve(entry.target);
+                        });
+                    }, { threshold: 0.2, rootMargin: '0px 0px -40px 0px' });
+                    pillObserver.observe(manifestoPill);
+                }
+
+                if (manifestoEl && missionWords.length) {
+                    const updateMissionWords = () => {
+                        const rect = manifestoEl.getBoundingClientRect();
+                        const vh = window.innerHeight || 800;
+                        const start = vh * 0.85;
+                        const end = vh * 0.35;
+                        const rawProgress = (start - rect.top) / (start - end);
+                        const progress = Math.min(1, Math.max(0, rawProgress));
+                        const litLimit = progress <= 0
+                            ? 0
+                            : Math.min(missionWords.length, Math.ceil(progress * missionWords.length));
+
+                        missionWords.forEach((word, idx) => {
+                            word.classList.toggle('is-lit', idx < litLimit);
+                        });
+
+                        if (progress > 0 && manifestoPill && !manifestoPill.classList.contains('is-visible')) {
+                            manifestoPill.classList.add('is-visible');
+                        }
+                    };
+
+                    let missionTicking = false;
+                    const requestMissionUpdate = () => {
+                        if (missionTicking) return;
+                        missionTicking = true;
+                        requestAnimationFrame(() => {
+                            updateMissionWords();
+                            missionTicking = false;
+                        });
+                    };
+
+                    window.addEventListener('scroll', requestMissionUpdate, { passive: true });
+                    window.addEventListener('resize', requestMissionUpdate, { passive: true });
+                    updateMissionWords();
+                }
+
+                if (manifestoDivider) {
+                    const dividerObserver = new IntersectionObserver((entries, observer) => {
+                        entries.forEach((entry) => {
+                            if (!entry.isIntersecting) return;
+                            entry.target.classList.add('is-visible');
+                            observer.unobserve(entry.target);
+                        });
+                    }, { threshold: 0.2, rootMargin: '0px 0px -30px 0px' });
+                    dividerObserver.observe(manifestoDivider);
+                }
+
+                if (zonesSection) {
+                    const zonesObserver = new IntersectionObserver((entries, observer) => {
+                        entries.forEach((entry) => {
+                            if (!entry.isIntersecting) return;
+                            entry.target.classList.add('is-visible');
+                            syncSlidingPill();
+                            window.setTimeout(() => {
+                                entry.target.classList.add('cards-settled');
+                            }, 720 + Math.min(cards.length, 9) * 70);
+                            observer.unobserve(entry.target);
+                        });
+                    }, { threshold: 0.14, rootMargin: '0px 0px -40px 0px' });
+                    zonesObserver.observe(zonesSection);
+                }
+            }
+
+            // --- 3. Sticky Storytelling: entrada suave de pasos 01-02-03 ---
+            const storyCards = document.querySelectorAll('.story-card');
+            if (storyCards.length) {
+                if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+                    storyCards.forEach((card) => card.classList.add('is-visible'));
+                } else {
+                    const storyObserver = new IntersectionObserver((entries, observer) => {
+                        entries.forEach((entry) => {
+                            if (entry.isIntersecting) {
+                                entry.target.classList.add('is-visible');
+                                observer.unobserve(entry.target);
+                            }
+                        });
+                    }, { threshold: 0.18, rootMargin: '0px 0px -40px 0px' });
+                    storyCards.forEach((card) => storyObserver.observe(card));
+                }
+            }
+
+            // --- 4. Modal Interactivo ODS 11, 13 y 17 ---
             const dialog = document.getElementById('odsDialog');
             const modalHeader = document.getElementById('modalHeader');
             const modalTag = document.getElementById('modalTag');
@@ -1259,22 +2898,17 @@
             const bottomCloseBtn = document.getElementById('modalBottomCloseBtn');
 
             function openOdsModal(card) {
-                const odsNum = card.dataset.ods;
-                const title = card.dataset.title;
-                const color = card.dataset.color;
-                const icon = card.dataset.icon;
-                const desc = card.dataset.desc;
-                const metric = card.dataset.metric;
-                const action = card.dataset.action;
-
-                dialog.style.setProperty('--modal-color', color);
-                modalTag.textContent = `ODS ${odsNum}`;
-                modalTitle.textContent = title;
-                modalIcon.src = `https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/${icon}.svg`;
-                modalIcon.alt = icon;
-                modalDesc.textContent = desc;
-                modalMetric.textContent = metric;
-                modalAction.textContent = action;
+                dialog.style.setProperty('--modal-color', card.dataset.color || '#333745');
+                if (modalHeader) {
+                    modalHeader.classList.toggle('is-amber', card.dataset.ods === '11');
+                }
+                modalTag.textContent = `ODS ${card.dataset.ods}`;
+                modalTitle.textContent = card.dataset.title || '';
+                modalIcon.src = `https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/${card.dataset.icon || 'globe'}.svg`;
+                modalIcon.alt = card.dataset.icon || 'ODS';
+                modalDesc.textContent = card.dataset.desc || '';
+                modalMetric.textContent = card.dataset.metric || '';
+                modalAction.textContent = card.dataset.action || '';
 
                 if (typeof dialog.showModal === 'function') {
                     dialog.showModal();
@@ -1291,7 +2925,7 @@
                 }
             }
 
-            document.querySelectorAll('.ods-card').forEach(card => {
+            document.querySelectorAll('.ods-card').forEach((card) => {
                 card.addEventListener('click', () => openOdsModal(card));
                 card.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -1301,22 +2935,21 @@
                 });
             });
 
-            closeBtn.addEventListener('click', closeOdsModal);
-            bottomCloseBtn.addEventListener('click', closeOdsModal);
-
-            dialog.addEventListener('click', (e) => {
-                const rect = dialog.getBoundingClientRect();
-                const isInDialog = (
-                    rect.top <= e.clientY && e.clientY <= rect.top + rect.height &&
-                    rect.left <= e.clientX && e.clientX <= rect.left + rect.width
-                );
-                if (!isInDialog) {
-                    closeOdsModal();
-                }
-            });
+            if (closeBtn) closeBtn.addEventListener('click', closeOdsModal);
+            if (bottomCloseBtn) bottomCloseBtn.addEventListener('click', closeOdsModal);
+            if (dialog) {
+                dialog.addEventListener('click', (e) => {
+                    const rect = dialog.getBoundingClientRect();
+                    const isInside = (
+                        rect.top <= e.clientY && e.clientY <= rect.top + rect.height &&
+                        rect.left <= e.clientX && e.clientX <= rect.left + rect.width
+                    );
+                    if (!isInside) closeOdsModal();
+                });
+            }
         });
     </script>
-    <!-- Modal GDPR de Consentimiento de Cookies al Iniciar Sesión -->
+
     {% include 'includes/_cookie_modal.html' %}
 </body>
 </html>

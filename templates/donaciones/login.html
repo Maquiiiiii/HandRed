@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -8,404 +9,202 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --primary-header: #1e3a8a;
-            --accent-btn: #f97316;
-            --accent-btn-hover: #ea580c;
-            --bg-deep: #0f172a;
-            --card-bg: #1e293b;
-            --card-border: #334155;
-            --input-bg: #0f172a;
-            --input-border: #334155;
-            --text-high: #f8fafc;
-            --text-muted: #94a3b8;
-            --label-text: #cbd5e1;
-            --error-bg: rgba(239, 68, 68, 0.15);
-            --error-border: #ef4444;
-            --error-text: #fca5a5;
-        }
+:root{--ink:#333745;--muted:#526071;--line:#e2e8f0;--accent:#333745;--blue:#333745;--radius:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:#f3f4f6;color:var(--ink);min-height:100vh;display:grid;place-items:center;padding:32px 24px;line-height:1.5;-webkit-font-smoothing:antialiased}
+::selection{background:#ffedd5;color:#7c2d12}input{caret-color:var(--blue)}
+a{color:var(--blue);text-decoration:none;text-underline-offset:4px}a:hover{text-decoration:underline}
+button,input{font:inherit}button,a,input{ -webkit-tap-highlight-color:transparent}
+a:focus-visible,button:focus-visible{outline:3px solid #1e3a8a;outline-offset:4px}
+.login-wrapper,.reg-wrapper{width:100%;max-width:1080px}
+.auth-content{padding:48px;min-width:0}
+.auth-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:48px}
+.auth-logo{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:22px;font-weight:700;letter-spacing:-.03em;text-decoration:none}
+.auth-home{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.login-header,.reg-header{margin-bottom:28px}h1{font-size:32px;line-height:1.2;font-weight:600;letter-spacing:-.035em;margin-bottom:12px}header p,.login-header p,.reg-header p{font-size:14px;color:var(--muted)}
+.form-group{min-width:0;margin-bottom:20px}label{display:block;margin-bottom:8px;color:#334155;font-size:13px;font-weight:600}
+input:not([type=hidden]){width:100%;height:48px;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:#f8fafc;color:var(--ink);font-size:14px;outline:none;transition:background-color .18s,border-color .18s,box-shadow .18s}
+input::placeholder{color:#64748b;opacity:1}input:not([type=hidden]):focus{background:#fff;border-color:#1e3a8a;box-shadow:0 0 0 3px #1e3a8a12}
+input:disabled{background:#f1f5f9;color:#64748b;opacity:.65;cursor:not-allowed}
+.input-wrapper{position:relative;display:flex;align-items:center}.input-wrapper input{padding-left:42px}.input-icon{width:18px;height:18px;position:absolute;left:14px;opacity:.55;z-index:1;pointer-events:none}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.form-group.full{grid-column:1/-1}
+.btn-submit{width:100%;min-height:48px;padding:12px 16px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #333745;border-radius:14px;background:#333745;color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s ease;margin-top:8px}
+.btn-submit img{width:18px;height:18px;filter:brightness(0) invert(1)}.btn-submit:hover:not(:disabled){background:#252833;border-color:#252833;transform:translateY(-1px);box-shadow:0 6px 16px rgba(51,55,69,.14)}.btn-submit:disabled{cursor:not-allowed;background:#e2e8f0;border-color:#e2e8f0;color:#64748b;transform:none;box-shadow:none}.btn-submit[aria-busy=true]{background:#4B5163;border-color:#4B5163;color:#FFFFFF}
+.register-cta,.reg-footer{font-size:13px;text-align:center;color:var(--muted);margin-top:24px}.register-cta a,.reg-footer a{font-weight:600}
+.security-policy-note{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:32px;color:var(--muted);font-size:11px}.security-policy-note svg{width:14px;height:14px}
+.role-lock-notice{display:inline-flex;border-radius:99px;padding:6px 12px;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:600;margin-top:12px}
+.alerts-container{display:grid;gap:8px;margin-bottom:20px}.alert,.security-banner{border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.6}.alert{display:flex;align-items:flex-start;gap:8px}.alert img{width:18px;height:18px}.alert-error,.security-banner--permaban{background:#fef2f2;color:#991b1b}.alert-success,.security-banner.is-ready{background:#f0fdf4;color:#166534}.security-banner{background:#fffbeb;color:#92400e;margin-bottom:20px}.security-banner--permaban{background:#fef2f2;color:#991b1b}.countdown-pill{display:block;font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px}.field-error{color:#b91c1c;font-size:11px;margin-top:6px}
+.hr-password{position:relative;width:100%}.hr-password input{padding-right:48px}.hr-password-toggle{position:absolute;right:4px;top:4px;height:40px;width:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}.hr-password-toggle:hover{background:#e2e8f0}.hr-eye-slash{display:none}[aria-pressed=true] .hr-eye-slash{display:block}
+.password-meter{display:flex;gap:4px;margin-top:8px}.password-meter span{height:3px;background:#e2e8f0;border-radius:2px;flex:1;transition:background-color .2s}.password-meter[data-score='1'] .filled{background:#b91c1c}.password-meter[data-score='2'] .filled{background:#b45309}.password-meter[data-score='3'] .filled{background:#2563eb}.password-meter[data-score='4'] .filled{background:#15803d}
+.password-hint,.match-hint{font-size:11px;color:var(--muted);margin-top:6px;min-height:17px}.match-hint[data-match=true]{color:#15803d}.match-hint[data-match=false]{color:#b91c1c}input[data-match=false]{border-color:#fca5a5}input[data-match=true]{border-color:#86efac}
+.hr-registro .auth-content{padding-top:48px;padding-bottom:48px}.hr-registro .auth-top{margin-bottom:28px}.hr-registro .reg-header{margin-bottom:24px}.hr-registro .form-group{margin-bottom:16px}.hr-registro h1{font-size:30px}
+@media(min-width:900px) and (max-width:1050px){.auth-content{padding:32px}}
+@media(max-width:899px){body{padding:24px 16px}.login-wrapper,.reg-wrapper{max-width:600px}.auth-split{display:block}.auth-content{padding:40px}.hr-registro .auth-content{padding:32px 40px}.auth-top{margin-bottom:40px}}
+@media(max-width:480px){body{padding:16px 12px;align-items:start}.auth-content,.hr-registro .auth-content{padding:28px 24px}.auth-top{margin-bottom:36px}.auth-logo{font-size:20px}h1,.hr-registro h1{font-size:28px}.form-grid{grid-template-columns:1fr}.form-group.full{grid-column:auto}input:not([type=hidden]){font-size:16px}.security-policy-note{font-size:10px;gap:4px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}.btn-submit:hover:not(:disabled){transform:none}}
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+/* Full-height split: document grows only when content or zoom needs it. */
+body{display:block;background:#fff;margin:0;padding:0;min-height:100dvh}
+.login-wrapper,.reg-wrapper{width:100%;max-width:none;margin:0;min-height:100dvh}
+.auth-content,.hr-registro .auth-content{display:grid;place-items:center;min-height:100dvh;padding:40px 48px}
+.auth-form-block{width:100%;max-width:440px;min-width:0}
+.hr-registro .auth-top{margin-bottom:24px}.hr-registro .reg-header{margin-bottom:12px}
+.hr-registro .role-lock-notice{margin-top:0;margin-bottom:16px}
+.hr-registro .reg-footer{margin-top:20px}
+.step-indicator{margin-bottom:20px;color:var(--muted);font-size:12px}
+.step-label{display:block;margin-bottom:10px;font-weight:600}
+.step-progress{display:flex;gap:6px}.step-progress span{height:3px;flex:1;border-radius:2px;background:#e2e8f0}.step-progress .is-current{background:var(--accent)}
+.registration-step{border:0;min-width:0;padding:0;margin:0}
+.registration-step legend{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.step-controls{display:flex;align-items:center;gap:16px;margin-top:4px}.step-controls .btn-submit{margin-top:0;flex:1}
+.btn-back{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;color:var(--muted);font-size:13px;min-height:48px;padding:8px;cursor:pointer}
+.step-only-js{display:none}.steps-ready .step-only-js{display:flex}.steps-ready [hidden]{display:none!important}
+.step-error{margin-bottom:12px;font-size:12px}
+.steps-ready .registration-step:not([hidden]){animation:step-enter .18s ease-out}
+@keyframes step-enter{from{opacity:.75;transform:translateX(8px)}to{opacity:1;transform:none}}
+.login-feedback{display:grid;gap:4px}.login-feedback p{margin:0}.login-feedback small{font-size:12px}.login-feedback:has(.feedback-error){background:#fef2f2;color:#991b1b}
+@media(min-width:900px) and (max-height:800px){
+ .auth-content,.hr-registro .auth-content{padding:24px 48px}
+ .auth-top{margin-bottom:32px}.login-header{margin-bottom:24px}
+ .hr-registro .auth-top{margin-bottom:20px}.hr-registro .form-group{margin-bottom:12px}
+ .hr-registro .step-indicator{margin-bottom:16px}.hr-registro .reg-footer{margin-top:16px}
+}
+@media(max-width:899px){.auth-split{display:block}
+ .auth-content,.hr-registro .auth-content{padding:32px 24px;min-height:100dvh}
+ .login-wrapper,.reg-wrapper{max-width:none}
+}
+@media(max-width:480px){
+ .hr-registro .registration-step .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hr-registro .account-step .form-grid{grid-template-columns:1fr}
+ .hr-registro .auth-top{margin-bottom:24px}
+ .hr-registro .form-group{margin-bottom:16px}
+}
+@media(prefers-reduced-motion:reduce){.steps-ready .registration-step:not([hidden]){animation:none}}
 
-        body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: var(--bg-deep);
-            background-image: 
-                radial-gradient(circle at 50% 10%, rgba(30, 58, 138, 0.45) 0%, transparent 65%),
-                radial-gradient(#334155 1px, transparent 1px);
-            background-size: 100% 100%, 24px 24px;
-            color: var(--text-high);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 1.5rem;
-        }
+.auth-split{display:grid;grid-template-columns:1fr 1fr;min-height:100dvh;margin:0;padding:0;background:#fff}
+@media(max-width:899px){.auth-split{display:block}}
+</style>
 
-        .login-wrapper {
-            width: 100%;
-            max-width: 440px;
-        }
-
-        .login-card {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 18px;
-            box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.6);
-            padding: 2.5rem 2.2rem;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .login-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: linear-gradient(90deg, #1e3a8a 0%, #f97316 100%);
-        }
-
-        .login-header {
-            text-align: center;
-            margin-bottom: 2rem;
-        }
-
-        .brand-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            background: rgba(30, 58, 138, 0.35);
-            border: 1px solid rgba(59, 130, 246, 0.3);
-            color: #93c5fd;
-            padding: 0.45rem 1rem;
-            border-radius: 9999px;
-            font-size: 0.85rem;
-            font-weight: 700;
-            letter-spacing: 0.02em;
-            margin-bottom: 1rem;
-        }
-
-        .brand-badge img {
-            width: 18px;
-            height: 18px;
-            filter: invert(72%) sepia(35%) saturate(850%) hue-rotate(185deg) brightness(101%) contrast(98%);
-        }
-
-        .login-header h1 {
-            font-size: 1.5rem;
-            font-weight: 800;
-            color: #ffffff;
-            margin-bottom: 0.4rem;
-            letter-spacing: -0.02em;
-        }
-
-        .login-header p {
-            font-size: 0.875rem;
-            color: var(--text-muted);
-            line-height: 1.5;
-        }
-
-        .alerts-container { margin-bottom: 1.5rem; display: grid; gap: 0.65rem; }
-
-        .alert {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            padding: 0.85rem 1rem;
-            border-radius: 10px;
-            font-size: 0.875rem;
-            font-weight: 500;
-            line-height: 1.4;
-        }
-
-        .alert-error {
-            background-color: var(--error-bg);
-            border: 1px solid var(--error-border);
-            color: var(--error-text);
-        }
-
-        .alert-error img {
-            width: 18px;
-            height: 18px;
-            flex-shrink: 0;
-            filter: invert(68%) sepia(34%) saturate(2284%) hue-rotate(314deg) brightness(101%) contrast(98%);
-        }
-
-        .alert-success {
-            background-color: rgba(16, 185, 129, 0.15);
-            border: 1px solid #10b981;
-            color: #6ee7b7;
-        }
-
-        .security-banner {
-            background: rgba(15, 23, 42, 0.75);
-            border: 1px solid rgba(249, 115, 22, 0.5);
-            border-radius: 12px;
-            padding: 0.9rem 1rem;
-            margin-bottom: 1.25rem;
-            font-size: 0.82rem;
-            color: #fed7aa;
-            line-height: 1.45;
-        }
-
-        .security-banner--permaban {
-            border-color: #ef4444;
-            background: rgba(127, 29, 29, 0.35);
-            color: #fecaca;
-        }
-
-        .security-banner strong {
-            color: #ffffff;
-        }
-
-        .countdown-pill {
-            display: inline-block;
-            background: #f97316;
-            color: #ffffff;
-            font-weight: 800;
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            margin-left: 4px;
-        }
-
-        .security-policy-note {
-            margin-top: 1.1rem;
-            padding: 0.65rem 0.85rem;
-            border-radius: 10px;
-            background: rgba(15, 23, 42, 0.55);
-            border: 1px solid rgba(51, 65, 85, 0.75);
-            font-size: 0.76rem;
-            color: var(--text-muted);
-            text-align: center;
-            line-height: 1.4;
-        }
-
-        .form-group { margin-bottom: 1.25rem; }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 0.45rem;
-            font-size: 0.875rem;
-            font-weight: 600;
-            color: var(--label-text);
-        }
-
-        .input-wrapper {
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
-
-        .input-icon {
-            position: absolute;
-            left: 14px;
-            width: 18px;
-            height: 18px;
-            opacity: 0.6;
-            pointer-events: none;
-            transition: opacity 0.2s ease;
-            filter: invert(80%) sepia(10%) saturate(200%) hue-rotate(180deg);
-        }
-
-        .input-wrapper input {
-            width: 100%;
-            background-color: var(--input-bg);
-            border: 1px solid var(--input-border);
-            border-radius: 10px;
-            padding: 11px 14px 11px 42px;
-            color: #ffffff;
-            font-family: inherit;
-            font-size: 0.95rem;
-            transition: all 0.2s ease-in-out;
-            outline: none;
-        }
-
-        .input-wrapper input::placeholder { color: #64748b; }
-
-        .input-wrapper input:focus {
-            border-color: var(--accent-btn);
-            background-color: #0b1120;
-            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.25);
-        }
-
-        .btn-submit {
-            width: 100%;
-            background-color: var(--accent-btn);
-            color: #ffffff;
-            border: none;
-            border-radius: 10px;
-            padding: 12px 20px;
-            font-family: inherit;
-            font-size: 0.95rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s ease-in-out;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-            margin-top: 1.5rem;
-            box-shadow: 0 4px 14px rgba(249, 115, 22, 0.35);
-        }
-
-        .btn-submit:hover {
-            background-color: var(--accent-btn-hover);
-            transform: translateY(-1px);
-            box-shadow: 0 6px 20px rgba(249, 115, 22, 0.45);
-        }
-
-        .btn-submit img {
-            width: 18px;
-            height: 18px;
-            filter: brightness(0) invert(1);
-        }
-
-        .register-cta {
-            margin-top: 1.25rem;
-            text-align: center;
-            font-size: 0.86rem;
-            color: var(--text-muted);
-        }
-
-        .register-cta a {
-            color: #93c5fd;
-            font-weight: 700;
-            text-decoration: none;
-        }
-
-        .register-cta a:hover { text-decoration: underline; }
-
-        .login-footer {
-            margin-top: 1.5rem;
-            text-align: center;
-            border-top: 1px solid rgba(51, 65, 85, 0.7);
-            padding-top: 1.2rem;
-        }
-
-        .back-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            color: var(--text-muted);
-            text-decoration: none;
-            font-size: 0.875rem;
-            font-weight: 600;
-            transition: color 0.2s ease;
-        }
-
-        .back-link:hover { color: #f8fafc; }
-
-        .back-link img {
-            width: 16px;
-            height: 16px;
-            filter: invert(70%) sepia(10%) saturate(300%) hue-rotate(180deg);
-        }
-    </style>
 </head>
-<body>
+<body class="hr-login">
     <div class="login-wrapper">
-        <div class="login-card">
-            <div class="login-header">
-                <div class="brand-badge">
-                    <img src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/globe.svg" alt="HandRed">
-                    <span>HandRed · Acceso a la Plataforma</span>
-                </div>
-                <h1>Iniciar Sesión</h1>
-                <p>Ingresa tus credenciales para donar, gestionar centros de acopio o coordinar despachos.</p>
+        <main class="login-card auth-split"><section class="auth-content" aria-labelledby="auth-title"><div class="auth-form-block">
+            <div class="auth-top"><a href="{% url 'home' %}" class="auth-logo" aria-label="HandRed Inicio" style="--logo-h:52px">{% include 'includes/_logo.html' %}</a><a class="auth-home" href="{% url 'home' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>Inicio</a></div><div class="login-header">
+                
+                <h1 id="auth-title">Iniciar Sesión</h1>
+                <p>Conecta con tu red de ayuda.</p>
             </div>
 
-            {% if messages %}
+            {% if not bloqueado_temporal and not bloqueado_permanente %}
+            {% if messages or intentos_fallidos %}
             <div class="alerts-container">
-                {% for message in messages %}
-                <div class="alert alert-{% if 'error' in message.tags or 'warning' in message.tags %}error{% else %}success{% endif %}">
-                    <img src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/alert-circle.svg" alt="Alerta">
-                    <span>{{ message }}</span>
+                <div class="alert {% if intentos_fallidos %}alert-error{% else %}alert-success{% endif %} login-feedback" role="alert">
+                {% if messages %}
+                    {% for message in messages %}
+                    <p class="{% if 'error' in message.tags or 'warning' in message.tags %}feedback-error{% endif %}">{{ message }}</p>
+                    {% endfor %}
+                {% endif %}
+                {% if intentos_fallidos %}<small>{{ intentos_fallidos }} de 12 intentos fallidos · Revisa tus credenciales</small>{% endif %}
                 </div>
-                {% endfor %}
             </div>
+            {% endif %}
             {% endif %}
 
             {% if bloqueado_permanente %}
             <div class="security-banner security-banner--permaban" role="alert">
-                <strong>Estado de Cuenta: Baneado Permanentemente (Permaban)</strong><br>
-                Se registraron <strong>{{ intentos_fallidos }} / 12</strong> intentos fallidos consecutivos. La cuenta fue desactivada automáticamente (<code>is_active = False</code>). Solicita su restablecimiento en el Panel de Desbloqueo del Superadministrador.
+                <strong>Cuenta bloqueada por seguridad</strong><br>
+                Se registraron <strong>{{ intentos_fallidos }} de 12</strong> intentos fallidos consecutivos y tu cuenta fue desactivada automáticamente. Solicita su restablecimiento en el Panel de Desbloqueo del Administrador.
             </div>
             {% elif bloqueado_temporal %}
-            <div class="security-banner" role="alert">
-                <strong>Protección Antifuerza Bruta Activa ({{ intentos_fallidos }} / 12 fallos):</strong><br>
-                Acceso temporalmente suspendido. Tiempo restante:
-                <span class="countdown-pill" id="lockout-timer" data-seconds="{{ segundos_restantes }}">{{ segundos_restantes }} s</span>
-            </div>
-            {% elif intentos_fallidos %}
-            <div class="security-banner" role="status">
-                <strong>Auditoría de Seguridad:</strong> Llevas <strong>{{ intentos_fallidos }} de 12</strong> intentos fallidos acumulados. Al acertar tu contraseña antes del bloqueo, el contador se restablecerá a 0.
+            <div class="security-banner" id="lockout-banner" role="alert">
+                <strong>Acceso bloqueado temporalmente ({{ intentos_fallidos }} de 12 intentos fallidos)</strong><br>
+                Vuelve a intentarlo en:
+                <span class="countdown-pill" id="lockout-timer" data-seconds="{{ segundos_restantes }}">{{ segundos_restantes }} segundos restantes</span>
             </div>
             {% endif %}
 
-            <form method="post" action="{% url 'login' %}">
+            <form method="post" action="{% url 'login' %}" id="login-form">
                 {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.GET.next }}">
+                <input type="hidden" name="next" value="{% if request.POST.next %}{{ request.POST.next }}{% else %}{{ request.GET.next }}{% endif %}">
 
                 <div class="form-group">
                     <label for="id_username">Nombre de usuario</label>
                     <div class="input-wrapper">
-                        <img class="input-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/user.svg" alt="Usuario">
-                        <input type="text" name="username" id="id_username" value="{{ request.POST.username|default:'' }}" placeholder="Ingresa tu usuario..." required autocomplete="username" autofocus>
+                        <img class="input-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/user.svg" alt="Usuario">
+                        <input type="text" name="username" id="id_username" value="{{ request.POST.username|default:'' }}" placeholder="Tu nombre de usuario" required autocomplete="username" {% if bloqueado_temporal or bloqueado_permanente %}disabled aria-disabled="true"{% else %}autofocus{% endif %}>
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label for="id_password">Contraseña</label>
                     <div class="input-wrapper">
-                        <img class="input-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/lock.svg" alt="Contraseña">
-                        <input type="password" name="password" id="id_password" placeholder="••••••••" required autocomplete="current-password">
+                        <img class="input-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/lock.svg" alt="Contraseña">
+                        <input type="password" name="password" id="id_password" placeholder="••••••••" required autocomplete="current-password" {% if bloqueado_temporal or bloqueado_permanente %}disabled aria-disabled="true"{% endif %}>
                     </div>
                 </div>
 
-                <button type="submit" class="btn-submit" id="btn-login-submit">
-                    <img src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/log-in.svg" alt="Acceder">
-                    <span>Iniciar Sesión</span>
+                <button type="submit" class="btn-submit" id="btn-login-submit" {% if bloqueado_temporal or bloqueado_permanente %}disabled aria-disabled="true"{% endif %}>
+                    <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/log-in.svg" alt="Acceder">
+                    <span id="btn-login-label">{% if bloqueado_permanente %}Cuenta bloqueada{% elif bloqueado_temporal %}Espera para reintentar{% else %}Iniciar Sesión{% endif %}</span>
                 </button>
             </form>
 
-            <div class="security-policy-note">
-                Defensa activa escalonada: 3 fallos (20s) · 6 fallos (5m) · 9 fallos (30m) · 12 fallos (Permaban)
-            </div>
+            <div class="security-policy-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z"/><path d="m8 12 3 3 5-6"/></svg>Acceso protegido contra fuerza bruta</div>
 
             <div class="register-cta">
-                ¿Aún no tienes cuenta? <a href="{% url 'registro' %}">Regístrate como Donante</a>
+                ¿Aún no tienes cuenta? <a href="{% url 'registro' %}">Crear cuenta</a>
             </div>
 
-            <div class="login-footer">
-                <a href="{% url 'home' %}" class="back-link">
-                    <img src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/arrow-left.svg" alt="Volver">
-                    <span>Volver al inicio</span>
-                </a>
-            </div>
-        </div>
+            
+        </div></section>{% include 'includes/_auth_side_panel.html' %}</main>
     </div>
-    {% if bloqueado_temporal and segundos_restantes %}
+    {% if bloqueado_temporal %}
     <script>
         (function() {
             var timerEl = document.getElementById('lockout-timer');
+            var bannerEl = document.getElementById('lockout-banner');
+            var userInput = document.getElementById('id_username');
+            var passInput = document.getElementById('id_password');
+            var submitBtn = document.getElementById('btn-login-submit');
+            var btnLabel = document.getElementById('btn-login-label');
             if (!timerEl) return;
+
             var remaining = parseInt(timerEl.getAttribute('data-seconds'), 10) || 0;
+            var deadline = Date.now() + remaining * 1000;
             function formatTime(sec) {
-                if (sec < 60) return sec + ' s';
+                if (sec < 60) return sec + ' segundo' + (sec === 1 ? '' : 's') + ' restante' + (sec === 1 ? '' : 's');
                 var m = Math.floor(sec / 60);
                 var s = sec % 60;
-                return m + ' min ' + (s > 0 ? s + ' s' : '');
+                return m + ' min ' + (s > 0 ? s + ' s ' : '') + 'restantes';
             }
+
+            function setLockedState(locked) {
+                [userInput, passInput, submitBtn].forEach(function(el) {
+                    if (!el) return;
+                    el.disabled = locked;
+                    el.setAttribute('aria-disabled', locked ? 'true' : 'false');
+                });
+                if (btnLabel) {
+                    btnLabel.textContent = locked ? 'Espera para reintentar' : 'Iniciar Sesión';
+                }
+            }
+
+            setLockedState(remaining > 0);
             timerEl.textContent = formatTime(remaining);
+
             var interval = setInterval(function() {
-                remaining -= 1;
+                remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
                 if (remaining <= 0) {
                     clearInterval(interval);
-                    timerEl.textContent = 'Castigo finalizado · Puedes reintentar';
-                    timerEl.style.background = '#10b981';
+                    timerEl.textContent = 'Tiempo finalizado · Ya puedes reintentar';
+                    timerEl.classList.add('is-ready');
+                    if (bannerEl) {
+                        bannerEl.classList.add('is-ready');
+                        bannerEl.querySelector('strong').textContent = 'Ya puedes iniciar sesión';
+                    }
+                    setLockedState(false);
+                    if (passInput) passInput.focus();
                 } else {
                     timerEl.textContent = formatTime(remaining);
                 }
@@ -413,5 +212,74 @@
         })();
     </script>
     {% endif %}
+<script>
+(function () {
+    document.querySelectorAll('input[type="password"]').forEach(function (input) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'hr-password';
+        input.parentNode.insertBefore(wrapper, input);
+        wrapper.appendChild(input);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'hr-password-toggle';
+        button.setAttribute('aria-controls', input.id);
+        button.setAttribute('aria-label', 'Mostrar contraseña');
+        button.setAttribute('aria-pressed', 'false');
+        button.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="hr-eye-slash" d="m3 3 18 18"/></svg>';
+        button.addEventListener('click', function () {
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            button.setAttribute('aria-pressed', String(show));
+            button.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+        });
+        wrapper.appendChild(button);
+    });
+})();
+</script>
+
+<script>
+(function(){
+ const form=document.querySelector('form');
+ const button=form.querySelector('button[type="submit"]');
+ const label=document.getElementById('btn-login-label')||button;
+ const initialLabel=label.textContent;
+ form.addEventListener('submit',function(event){
+  if(event.defaultPrevented||button.disabled)return;
+  button.disabled=true;button.setAttribute('aria-busy','true');
+  label.textContent=document.body.classList.contains('hr-login')?'Iniciando sesión...':'Creando cuenta...';
+ });
+ window.addEventListener('pageshow',function(){
+  if(button.getAttribute('aria-busy')!=='true')return;
+  button.disabled=false;button.removeAttribute('aria-busy');label.textContent=initialLabel;
+ });
+ const password=form.querySelector('[name="password"]');
+ const confirm=form.querySelector('[name="password_confirm"]');
+ if(!confirm)return;
+ const meter=document.getElementById('password-strength');
+ const hint=document.getElementById('password-hint');
+ const match=document.getElementById('password-match');
+ password.setAttribute('aria-describedby','password-hint');
+ confirm.setAttribute('aria-describedby','password-match');
+ const username=form.querySelector('[name="username"]');if(username)username.autocomplete='username';
+ password.autocomplete='new-password';confirm.autocomplete='new-password';
+ function update(){
+  const value=password.value;
+  let score=0;
+  if(value.length>=8)score++;
+  if(value.length>=12)score++;
+  if(/[a-z]/.test(value)&&/[A-Z]/.test(value))score++;
+  if(/[0-9]/.test(value)&&/[^a-zA-Z0-9]/.test(value))score++;
+  if(!value)score=0;else if(value.length<8)score=1;
+  meter.dataset.score=String(score);meter.setAttribute('aria-valuenow',String(score));
+  const text=!value?'Usa 8 o más caracteres':['','Básica · añade longitud y variedad','Moderada','Buena','Fuerte'][score];
+  hint.textContent=text;meter.setAttribute('aria-valuetext',text);
+  meter.querySelectorAll('span').forEach(function(bar,index){bar.classList.toggle('filled',index<score)});
+  if(!confirm.value){match.textContent='';delete confirm.dataset.match;delete match.dataset.match;return;}
+  const equal=value===confirm.value;confirm.dataset.match=String(equal);match.dataset.match=String(equal);
+  match.textContent=equal?'Las contraseñas coinciden':'Las contraseñas aún no coinciden';
+ }
+ password.addEventListener('input',update);confirm.addEventListener('input',update);update();
+})();
+</script>
 </body>
 </html>

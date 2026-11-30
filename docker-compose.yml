@@ -1,0 +1,55 @@
+# ============================================================================
+# HandRed — Orquestación Cloud / Contenedores (Docker Compose)
+# Despliega aplicación Django + MariaDB 10.11 con inicialización SQL y sondas
+# ============================================================================
+services:
+  db:
+    image: mariadb:10.11
+    container_name: handred_mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-HandRedRootDev2026!}
+      MARIADB_DATABASE: ${DB_NAME:-handred}
+      MARIADB_USER: ${DB_USER:-handred_app}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-HandRedAppDev2026!}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --sql-mode=STRICT_TRANS_TABLES
+    volumes:
+      - handred_mysql_data:/var/lib/mysql
+      - ./handredDB.sql:/docker-entrypoint-initdb.d/01_handredDB.sql:ro
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: handred_web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-HandRed_Cloud_Compose_Key_Change_In_Prod_9876543210_abcdef!}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,web}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}
+      DJANGO_SECURE_SSL_REDIRECT: ${DJANGO_SECURE_SSL_REDIRECT:-False}
+      DB_ENGINE: mysql
+      DB_NAME: ${DB_NAME:-handred}
+      DB_USER: ${DB_USER:-handred_app}
+      DB_PASSWORD: ${DB_PASSWORD:-HandRedAppDev2026!}
+      DB_HOST: db
+      DB_PORT: "3306"
+    volumes:
+      - handred_audit_logs:/app/logs
+    ports:
+      - "8000:8000"
+
+volumes:
+  handred_mysql_data:
+  handred_audit_logs:

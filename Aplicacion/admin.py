@@ -1,26 +1,58 @@
-"""Administración de usuarios, seguridad y ayuda humanitaria"""
+# Register your models here.
 
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
 from django.db.models import Q
+
 from .models import (
-    Rol,
-    Perfil,
-    LoginSecurityAudit,
-    Usuario,
-    Ubicacion,
-    CentroAcopio,
     Catastrofe,
+    CentroAcopio,
     Donacion,
+    LoginSecurityAudit,
+    Perfil,
+    Rol,
+    Ubicacion,
+    Usuario,
 )
+from .views import _invalidar_sesiones_usuario
+
+def _aplicar_cierre_sesion_si_corresponde(user_obj):
+    if not user_obj:
+        return
+    perfil = Perfil.objects.filter(user=user_obj).first()
+    esta_baneado = bool(perfil and perfil.is_banned)
+    if esta_baneado and user_obj.is_active:
+        user_obj.is_active = False
+        user_obj.save(update_fields=['is_active'])
+    if not user_obj.is_active or esta_baneado:
+        Usuario.objects.filter(username__iexact=user_obj.username).update(activo=False)
+        _invalidar_sesiones_usuario(user_obj)
+
+def _restablecer_usuario(user_obj):
+    if not user_obj:
+        return
+    if not user_obj.is_active:
+        user_obj.is_active = True
+        user_obj.save(update_fields=['is_active'])
+    if hasattr(user_obj, 'perfil') and user_obj.perfil:
+        user_obj.perfil.intentos_fallidos = 0
+        user_obj.perfil.ultimo_intento_fallido = None
+        user_obj.perfil.bloqueado_hasta = None
+        user_obj.perfil.is_banned = False
+        user_obj.perfil.save()
+    audit = LoginSecurityAudit.objects.filter(
+        Q(user=user_obj) | Q(username__iexact=user_obj.username)
+    ).first()
+    if audit:
+        audit.restablecer()
+    Usuario.objects.filter(username__iexact=user_obj.username).update(activo=True)
 
 admin.site.site_header = 'HandRed · Administración Humanitaria y Seguridad (ODS 11 y 13)'
 admin.site.site_title = 'Panel Admin HandRed'
 admin.site.index_title = 'Gestión Operativa de Emergencias, Centros de Acopio, Usuarios y Desbloqueo de Seguridad'
 
 class PerfilInline(admin.StackedInline):
-    """Edita el perfil desde el administrador de usuarios"""
     model = Perfil
     can_delete = False
     verbose_name_plural = 'Perfil Operativo, Rol HandRed y Estado de Seguridad (1 a 1)'
@@ -30,7 +62,6 @@ admin.site.unregister(User)
 
 @admin.register(User)
 class CustomUserAdmin(BaseUserAdmin):
-    """Administra usuarios, roles y bloqueos de acceso"""
     inlines = (PerfilInline,)
     list_display = (
         'username',
@@ -45,8 +76,45 @@ class CustomUserAdmin(BaseUserAdmin):
     )
     list_filter = ('is_staff', 'is_superuser', 'is_active', 'groups', 'perfil__rol', 'perfil__is_banned')
     search_fields = ('username', 'first_name', 'last_name', 'email', 'perfil__rut')
-    list_per_page = 15
-    actions = ['desbloquear_restablecer_usuarios']
+    ordering = ('username',)
+    list_per_page = 25
+    actions = ['desbloquear_restablecer_usuarios', 'desactivar_banear_usuarios']
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if 'password' in form.changed_data:
+            Usuario.objects.filter(username__iexact=obj.username).update(password_hash=obj.password)
+        _aplicar_cierre_sesion_si_corresponde(obj)
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        _aplicar_cierre_sesion_si_corresponde(form.instance)
+
+    @admin.action(description='Desactivar / Banear Usuario(s) seleccionado(s)')
+    def desactivar_banear_usuarios(self, request, queryset):
+        if not (request.user.is_superuser or (hasattr(request.user, 'perfil') and request.user.perfil.rol == 'ADMINISTRADOR')):
+            self.message_user(
+                request,
+                'Permiso denegado: solo el Superadmin/Administrador puede desactivar usuarios.',
+                messages.ERROR
+            )
+            return
+
+        total = 0
+        for u in queryset:
+            u.is_active = False
+            u.save(update_fields=['is_active'])
+            if hasattr(u, 'perfil') and u.perfil:
+                u.perfil.is_banned = True
+                u.perfil.save(update_fields=['is_banned', 'fecha_actualizacion'])
+            _aplicar_cierre_sesion_si_corresponde(u)
+            total += 1
+
+        self.message_user(
+            request,
+            f'Se desactivaron {total} cuenta(s) y se invalidaron sus sesiones activas.',
+            messages.WARNING
+        )
 
     @admin.display(description='Rol HandRed')
     def obtener_rol(self, obj):
@@ -82,18 +150,7 @@ class CustomUserAdmin(BaseUserAdmin):
 
         total = 0
         for u in queryset:
-            u.is_active = True
-            u.save(update_fields=['is_active'])
-            if hasattr(u, 'perfil') and u.perfil:
-                u.perfil.intentos_fallidos = 0
-                u.perfil.ultimo_intento_fallido = None
-                u.perfil.bloqueado_hasta = None
-                u.perfil.is_banned = False
-                u.perfil.save()
-            audit = LoginSecurityAudit.objects.filter(Q(user=u) | Q(username__iexact=u.username)).first()
-            if audit:
-                audit.restablecer()
-            Usuario.objects.filter(username__iexact=u.username).update(activo=True)
+            _restablecer_usuario(u)
             total += 1
 
         self.message_user(
@@ -111,17 +168,44 @@ class PerfilAdmin(admin.ModelAdmin):
         'telefono',
         'organizacion',
         'intentos_fallidos',
-        'ultimo_intento_fallido',
         'is_banned',
         'estado_seguridad_col',
-        'fecha_actualizacion',
     )
-    list_filter = ('rol', 'is_banned', 'preferencia_notificaciones', 'fecha_actualizacion')
+    list_filter = ('rol', 'is_banned', 'preferencia_notificaciones')
     search_fields = ('user__username', 'user__email', 'rut', 'organizacion', 'telefono')
     ordering = ('user__username',)
     readonly_fields = ('fecha_actualizacion',)
-    list_per_page = 15
-    actions = ['desbloquear_perfiles']
+    fieldsets = (
+        ('Cuenta y rol', {
+            'fields': ('user', 'rol', 'rut', 'organizacion', 'telefono', 'preferencia_notificaciones'),
+        }),
+        ('Seguridad y bloqueos', {
+            'fields': ('intentos_fallidos', 'ultimo_intento_fallido', 'bloqueado_hasta', 'is_banned', 'ip_ultimo_intento'),
+        }),
+        ('Auditoría', {
+            'fields': ('fecha_actualizacion',),
+        }),
+    )
+    list_per_page = 25
+    actions = ['desbloquear_perfiles', 'banear_perfiles']
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        _aplicar_cierre_sesion_si_corresponde(obj.user)
+
+    @admin.action(description='Banear / Desactivar Usuario(s) seleccionado(s)')
+    def banear_perfiles(self, request, queryset):
+        total = 0
+        for perfil in queryset.select_related('user'):
+            perfil.is_banned = True
+            perfil.save(update_fields=['is_banned', 'fecha_actualizacion'])
+            _aplicar_cierre_sesion_si_corresponde(perfil.user)
+            total += 1
+        self.message_user(
+            request,
+            f'{total} perfil(es) baneado(s) e invalidación de sesiones ejecutada.',
+            messages.WARNING
+        )
 
     @admin.display(description='Estado Actual')
     def estado_seguridad_col(self, obj):
@@ -131,20 +215,7 @@ class PerfilAdmin(admin.ModelAdmin):
     def desbloquear_perfiles(self, request, queryset):
         total = 0
         for perfil in queryset.select_related('user'):
-            perfil.intentos_fallidos = 0
-            perfil.ultimo_intento_fallido = None
-            perfil.bloqueado_hasta = None
-            perfil.is_banned = False
-            perfil.save()
-            if not perfil.user.is_active:
-                perfil.user.is_active = True
-                perfil.user.save(update_fields=['is_active'])
-            audit = LoginSecurityAudit.objects.filter(
-                Q(user=perfil.user) | Q(username__iexact=perfil.user.username)
-            ).first()
-            if audit:
-                audit.restablecer()
-            Usuario.objects.filter(username__iexact=perfil.user.username).update(activo=True)
+            _restablecer_usuario(perfil.user)
             total += 1
         self.message_user(
             request,
@@ -154,7 +225,6 @@ class PerfilAdmin(admin.ModelAdmin):
 
 @admin.register(LoginSecurityAudit)
 class LoginSecurityAuditAdmin(admin.ModelAdmin):
-    """Administra la auditoría y los bloqueos de acceso"""
     list_display = (
         'username',
         'obtener_correo',
@@ -169,7 +239,15 @@ class LoginSecurityAuditAdmin(admin.ModelAdmin):
     search_fields = ('username', 'user__email', 'ip_address')
     ordering = ('-ultimo_fallo', '-intentos_fallidos')
     readonly_fields = ('ultimo_fallo',)
-    list_per_page = 15
+    fieldsets = (
+        ('Usuario e IP', {
+            'fields': ('user', 'username', 'ip_address'),
+        }),
+        ('Estado de bloqueo', {
+            'fields': ('intentos_fallidos', 'estado_bloqueo', 'bloqueado_hasta', 'is_banned', 'ultimo_fallo'),
+        }),
+    )
+    list_per_page = 25
     actions = ['accion_desbloquear_restablecer_usuario']
 
     def _es_superadmin(self, request):
@@ -190,6 +268,12 @@ class LoginSecurityAuditAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return self._es_superadmin(request)
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if obj.is_banned or obj.estado_bloqueo == 'PERMANENTE':
+            obj.sincronizar_con_perfil_y_usuario()
+            _aplicar_cierre_sesion_si_corresponde(obj.user)
 
     @admin.display(description='Correo Electrónico')
     def obtener_correo(self, obj):
@@ -229,151 +313,176 @@ class LoginSecurityAuditAdmin(admin.ModelAdmin):
             messages.SUCCESS
         )
 
-class DonacionInline(admin.TabularInline):
-    """Muestra las donaciones recibidas dentro del detalle de una Catástrofe"""
-    model = Donacion
-    extra = 0
-    fields = ('nombre_donante', 'correo_donante', 'tipo', 'monto_estimado', 'detalle_o_monto', 'estado', 'fecha_registro')
-    readonly_fields = ('fecha_registro',)
-
 @admin.register(Catastrofe)
 class CatastrofeAdmin(admin.ModelAdmin):
-    list_display = ('id', 'titulo', 'tipo', 'ubicacion', 'ubicacion_territorial', 'activa', 'fecha_ocurrencia', 'total_donaciones')
-    list_display_links = ('id', 'titulo')
-    list_filter = ('activa', 'tipo', 'fecha_ocurrencia', 'ubicacion_territorial__region')
+    list_display = ('id', 'titulo', 'tipo', 'ubicacion', 'ubicacion_territorial', 'activa', 'fecha_ocurrencia')
+    list_filter = ('activa', 'tipo', 'fecha_ocurrencia')
     search_fields = ('titulo', 'ubicacion', 'descripcion', 'ubicacion_territorial__comuna')
     ordering = ('-fecha_ocurrencia', '-id')
-    date_hierarchy = 'fecha_ocurrencia'
-    list_per_page = 15
-    inlines = [DonacionInline]
-    actions = ['activar_alertas', 'cerrar_alertas']
+    fieldsets = (
+        ('Información general', {
+            'fields': ('titulo', 'tipo', 'descripcion', 'imagen_url'),
+        }),
+        ('Ubicación territorial', {
+            'fields': ('ubicacion', 'ubicacion_territorial'),
+        }),
+        ('Estado operativo', {
+            'fields': ('activa', 'fecha_ocurrencia'),
+        }),
+    )
+    list_per_page = 25
+    actions = ['activar_catastrofes', 'finalizar_catastrofes']
 
-    @admin.display(description='N° Donaciones')
-    def total_donaciones(self, obj):
-        return obj.donaciones.count()
-
-    @admin.action(description='Activar alertas de catástrofes seleccionadas')
-    def activar_alertas(self, request, queryset):
+    @admin.action(description='Activar emergencias seleccionadas')
+    def activar_catastrofes(self, request, queryset):
         actualizadas = queryset.update(activa=True)
-        self.message_user(
-            request,
-            f'Se activaron {actualizadas} alerta(s) de emergencia exitosamente.',
-            messages.SUCCESS
-        )
+        self.message_user(request, f'{actualizadas} emergencia(s) marcada(s) como activa(s).')
 
-    @admin.action(description='Cerrar/Finalizar alertas de catástrofes seleccionadas')
-    def cerrar_alertas(self, request, queryset):
+    @admin.action(description='Finalizar/desactivar emergencias seleccionadas')
+    def finalizar_catastrofes(self, request, queryset):
         actualizadas = queryset.update(activa=False)
-        self.message_user(
-            request,
-            f'Se cerraron {actualizadas} campaña(s) de emergencia.',
-            messages.WARNING
-        )
+        self.message_user(request, f'{actualizadas} emergencia(s) finalizada(s) o desactivada(s).')
 
 @admin.register(Donacion)
 class DonacionAdmin(admin.ModelAdmin):
-    list_display = (
-        'id',
-        'nombre_donante',
-        'correo_donante',
-        'tipo',
-        'detalle_o_monto',
-        'monto_estimado',
-        'estado',
-        'catastrofe',
-        'fecha_registro',
-    )
-    list_display_links = ('id', 'nombre_donante')
-    list_filter = ('tipo', 'estado', 'fecha_registro', 'catastrofe')
+    list_display = ('id', 'nombre_donante', 'correo_donante', 'tipo', 'monto_estimado', 'estado', 'catastrofe', 'fecha_registro')
+    list_filter = ('tipo', 'estado', 'fecha_registro')
     search_fields = ('nombre_donante', 'correo_donante', 'detalle_o_monto', 'catastrofe__titulo')
     ordering = ('-fecha_registro',)
-    date_hierarchy = 'fecha_registro'
     readonly_fields = ('fecha_registro',)
-    list_per_page = 15
+    fieldsets = (
+        ('Donante y destino', {
+            'fields': ('catastrofe', 'usuario_donante', 'nombre_donante', 'correo_donante'),
+        }),
+        ('Detalle del aporte', {
+            'fields': ('tipo', 'monto_estimado', 'detalle_o_monto'),
+        }),
+        ('Estado y seguimiento', {
+            'fields': ('estado', 'fecha_registro'),
+        }),
+    )
+    list_per_page = 25
     actions = ['marcar_verificadas', 'marcar_en_transito', 'marcar_entregadas']
 
-    @admin.action(description='Marcar donaciones seleccionadas como VERIFICADAS')
+    @admin.action(description='Marcar donaciones seleccionadas como Verificadas')
     def marcar_verificadas(self, request, queryset):
-        total = queryset.update(estado='VERIFICADA')
-        self.message_user(request, f'{total} donación(es) marcada(s) como Verificadas.', messages.SUCCESS)
+        actualizadas = queryset.update(estado='VERIFICADA')
+        self.message_user(request, f'{actualizadas} donación(es) actualizada(s) a Verificada.')
 
-    @admin.action(description='Marcar donaciones seleccionadas EN RUTA DE DESPACHO')
+    @admin.action(description='Marcar donaciones seleccionadas como En Tránsito')
     def marcar_en_transito(self, request, queryset):
-        total = queryset.update(estado='EN_TRANSITO')
-        self.message_user(request, f'{total} donación(es) actualizada(s) a En Ruta de Despacho.', messages.INFO)
+        actualizadas = queryset.update(estado='EN_TRANSITO')
+        self.message_user(request, f'{actualizadas} donación(es) actualizada(s) a En Tránsito.')
 
-    @admin.action(description='Marcar donaciones seleccionadas como ENTREGADAS')
+    @admin.action(description='Marcar donaciones seleccionadas como Entregadas')
     def marcar_entregadas(self, request, queryset):
-        total = queryset.update(estado='ENTREGADA')
-        self.message_user(request, f'{total} donación(es) marcada(s) como Entregadas a damnificados.', messages.SUCCESS)
-
-class CentroAcopioInline(admin.TabularInline):
-    model = CentroAcopio
-    extra = 0
-    fields = ('nombre', 'direccion', 'capacidad_maxima_m3', 'estado', 'coordinador')
+        actualizadas = queryset.update(estado='ENTREGADA')
+        self.message_user(request, f'{actualizadas} donación(es) actualizada(s) a Entregada.')
 
 @admin.register(Ubicacion)
 class UbicacionAdmin(admin.ModelAdmin):
-    list_display = ('id', 'comuna', 'region', 'cantidad_centros', 'cantidad_emergencias')
-    list_display_links = ('id', 'comuna')
+    list_display = ('id', 'comuna', 'region')
     list_filter = ('region',)
-    search_fields = ('comuna', 'region', 'id')
+    search_fields = ('comuna', 'region')
     ordering = ('region', 'comuna')
-    list_per_page = 15
-    inlines = [CentroAcopioInline]
+    fieldsets = (
+        ('División territorial', {
+            'fields': ('region', 'comuna'),
+        }),
+    )
+    list_per_page = 25
+    actions = ['habilitar_puntos_ubicacion', 'deshabilitar_puntos_ubicacion']
 
-    @admin.display(description='Centros de Acopio')
-    def cantidad_centros(self, obj):
-        return obj.centros_acopio.count()
+    @admin.action(description='Habilitar puntos de acopio en ubicaciones seleccionadas')
+    def habilitar_puntos_ubicacion(self, request, queryset):
+        # Ubicacion no tiene estado propio; se habilitan sus centros de acopio asociados
+        actualizados = CentroAcopio.objects.filter(ubicacion__in=queryset).update(estado='OPERATIVO')
+        self.message_user(
+            request,
+            f'{actualizados} centro(s) de acopio habilitado(s) como Operativo en las ubicaciones seleccionadas.',
+        )
 
-    @admin.display(description='Alertas Asociadas')
-    def cantidad_emergencias(self, obj):
-        return obj.catastrofes.count()
+    @admin.action(description='Deshabilitar puntos de acopio en ubicaciones seleccionadas')
+    def deshabilitar_puntos_ubicacion(self, request, queryset):
+        # Ubicacion no tiene estado propio; se cierran sus centros de acopio asociados
+        actualizados = CentroAcopio.objects.filter(ubicacion__in=queryset).update(estado='CERRADO')
+        self.message_user(
+            request,
+            f'{actualizados} centro(s) de acopio deshabilitado(s) como Cerrado en las ubicaciones seleccionadas.',
+        )
 
 @admin.register(CentroAcopio)
 class CentroAcopioAdmin(admin.ModelAdmin):
     list_display = ('id', 'nombre', 'ubicacion', 'direccion', 'capacidad_maxima_m3', 'estado', 'coordinador')
-    list_display_links = ('id', 'nombre')
     list_filter = ('estado', 'ubicacion__region')
     search_fields = ('nombre', 'direccion', 'ubicacion__comuna', 'ubicacion__region', 'coordinador__username', 'coordinador__nombres', 'coordinador__apellidos')
     ordering = ('ubicacion__region', 'nombre')
-    list_per_page = 15
-    actions = ['marcar_operativos', 'marcar_capacidad_completa', 'marcar_cerrados']
+    fieldsets = (
+        ('Identificación del centro', {
+            'fields': ('nombre', 'ubicacion', 'direccion'),
+        }),
+        ('Operación y capacidad', {
+            'fields': ('coordinador', 'capacidad_maxima_m3', 'estado'),
+        }),
+    )
+    list_per_page = 25
+    actions = ['marcar_centros_operativos', 'marcar_centros_cerrados']
 
-    @admin.action(description='Habilitar centros seleccionados como OPERATIVOS')
-    def marcar_operativos(self, request, queryset):
-        total = queryset.update(estado='OPERATIVO')
-        self.message_user(request, f'{total} centro(s) de acopio habilitado(s) como Operativos.', messages.SUCCESS)
+    @admin.action(description='Habilitar centros seleccionados (Operativo)')
+    def marcar_centros_operativos(self, request, queryset):
+        actualizados = queryset.update(estado='OPERATIVO')
+        self.message_user(request, f'{actualizados} centro(s) de acopio marcado(s) como Operativo.')
 
-    @admin.action(description='Marcar centros seleccionados con CAPACIDAD COMPLETA')
-    def marcar_capacidad_completa(self, request, queryset):
-        total = queryset.update(estado='CAPACIDAD_COMPLETA')
-        self.message_user(request, f'{total} centro(s) actualizado(s) a Capacidad Completa.', messages.WARNING)
-
-    @admin.action(description='Marcar centros seleccionados como CERRADOS')
-    def marcar_cerrados(self, request, queryset):
-        total = queryset.update(estado='CERRADO')
-        self.message_user(request, f'{total} centro(s) marcado(s) como Cerrados.', messages.ERROR)
-
-@admin.register(Rol)
-class RolAdmin(admin.ModelAdmin):
-    list_display = ('id', 'nombre', 'descripcion', 'total_usuarios')
-    list_filter = ('nombre',)
-    search_fields = ('nombre', 'descripcion')
-    ordering = ('nombre',)
-    list_per_page = 15
-
-    @admin.display(description='Usuarios Asignados')
-    def total_usuarios(self, obj):
-        return obj.usuarios.count()
+    @admin.action(description='Deshabilitar centros seleccionados (Cerrado)')
+    def marcar_centros_cerrados(self, request, queryset):
+        actualizados = queryset.update(estado='CERRADO')
+        self.message_user(request, f'{actualizados} centro(s) de acopio marcado(s) como Cerrado.')
 
 @admin.register(Usuario)
 class UsuarioAdmin(admin.ModelAdmin):
     list_display = ('id', 'username', 'email', 'nombres', 'apellidos', 'rol', 'telefono', 'activo', 'fecha_registro')
-    list_display_links = ('id', 'username')
     list_filter = ('rol', 'activo', 'fecha_registro')
     search_fields = ('username', 'email', 'nombres', 'apellidos', 'telefono')
     ordering = ('-fecha_registro', 'username')
-    date_hierarchy = 'fecha_registro'
-    readonly_fields = ('fecha_registro',)
-    list_per_page = 15
+    readonly_fields = ('fecha_registro', 'resumen_hash_seguro')
+    fieldsets = (
+        ('Credenciales y rol', {
+            'fields': ('rol', 'username', 'email', 'resumen_hash_seguro'),
+        }),
+        ('Datos personales', {
+            'fields': ('nombres', 'apellidos', 'telefono'),
+        }),
+        ('Estado y registro', {
+            'fields': ('activo', 'fecha_registro'),
+        }),
+    )
+    list_per_page = 25
+
+    @admin.display(description='Estado de Hash Criptográfico')
+    def resumen_hash_seguro(self, obj):
+        if not obj or not obj.password_hash:
+            return 'Sin contraseña configurada'
+        algoritmo = obj.password_hash.split('$', 1)[0] if '$' in obj.password_hash else 'hash'
+        return f'Protegido ({algoritmo}$••••••••)'
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if not obj.activo:
+            user_django = User.objects.filter(username__iexact=obj.username).first()
+            if user_django and user_django.is_active:
+                user_django.is_active = False
+                user_django.save(update_fields=['is_active'])
+            _aplicar_cierre_sesion_si_corresponde(user_django)
+
+@admin.register(Rol)
+class RolAdmin(admin.ModelAdmin):
+    list_display = ('id', 'nombre', 'descripcion')
+    list_filter = ('nombre',)
+    search_fields = ('nombre', 'descripcion')
+    ordering = ('id',)
+    fieldsets = (
+        ('Definición del rol', {
+            'fields': ('nombre', 'descripcion'),
+        }),
+    )
+    list_per_page = 25

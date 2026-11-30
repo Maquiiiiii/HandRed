@@ -4,14 +4,12 @@
 
 {% block contenido %}
 <div class="form-page">
-    <!-- Volver al listado -->
     <a href="{% url 'listar_ubicaciones' %}" class="back-link">
         <svg class="icon icon--sm"><use href="#i-arrow-left"/></svg>
         Volver al listado
     </a>
 
     <section class="card">
-        <!-- Encabezado: cambia según si es crear o editar -->
         <header class="card__head">
             <span class="icon-tile">
                 {% if form.instance.pk %}
@@ -30,12 +28,10 @@
             </div>
         </header>
 
-        <!-- Formulario: novalidate para mostrar los errores de Django con nuestro estilo -->
         <form method="POST" novalidate id="form-ubicacion">
             {% csrf_token %}
 
             <div class="card__body">
-                <!-- Errores generales del formulario -->
                 {% if form.non_field_errors %}
                 <div class="alert alert--error" role="alert">
                     <svg class="icon"><use href="#i-triangle-alert"/></svg>
@@ -43,7 +39,6 @@
                 </div>
                 {% endif %}
 
-                <!-- Recorremos los campos region y comuna -->
                 {% for field in form %}
                 <div class="field{% if field.errors %} field--error{% endif %}">
                     <label for="{{ field.id_for_label }}">
@@ -63,7 +58,6 @@
                 {% endfor %}
             </div>
 
-            <!-- Acciones del formulario -->
             <div class="card__foot">
                 <a href="{% url 'listar_ubicaciones' %}" class="btn btn--ghost">
                     <svg class="icon"><use href="#i-x"/></svg>
@@ -78,59 +72,32 @@
     </section>
 </div>
 
-<!-- Script para el menú desplegable dependiente de Región y Comuna -->
+{{ comunas_por_region|json_script:"comunas-data" }}
+<style>
+#form-ubicacion select.input {
+    min-height: 45px;
+    height: auto;
+    border-radius: 14px;
+    border: 1px solid rgba(51, 55, 69, 0.16);
+    padding: 11px 40px 11px 14px;
+    color: #333745;
+    font-size: 0.95rem;
+    background-color: #FFFFFF;
+}
+#form-ubicacion select.input:focus {
+    outline: none;
+    border-color: #333745;
+    box-shadow: 0 0 0 3px rgba(51, 55, 69, 0.12);
+}
+#form-ubicacion select.input:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    background-color: #F5F6F8;
+}
+</style>
 <script>
-// Mapa de datos con las 16 regiones y 346 comunas de Chile
-const COMUNAS_POR_REGION = {
-    "Arica y Parinacota": [
-        "Arica", "Camarones", "General Lagos", "Putre"
-    ],
-    "Tarapacá": [
-        "Alto Hospicio", "Camiña", "Colchane", "Huara", "Iquique", "Pica", "Pozo Almonte"
-    ],
-    "Antofagasta": [
-        "Antofagasta", "Calama", "María Elena", "Mejillones", "Ollagüe", "San Pedro de Atacama", "Sierra Gorda", "Taltal", "Tocopilla"
-    ],
-    "Atacama": [
-        "Alto del Carmen", "Caldera", "Chañaral", "Copiapó", "Diego de Almagro", "Freirina", "Huasco", "Tierra Amarilla", "Vallenar"
-    ],
-    "Coquimbo": [
-        "Andacollo", "Canela", "Combarbalá", "Coquimbo", "Illapel", "La Higuera", "La Serena", "Los Vilos", "Monte Patria", "Ovalle", "Paihuano", "Punitaqui", "Río Hurtado", "Salamanca", "Vicuña"
-    ],
-    "Valparaíso": [
-        "Algarrobo", "Cabildo", "Calera", "Calle Larga", "Cartagena", "Casablanca", "Catemu", "Concón", "El Quisco", "El Tabo", "Hijuelas", "Isla de Pascua", "Juan Fernández", "La Cruz", "La Ligua", "Limache", "Llay-Llay", "Los Andes", "Nogales", "Olmué", "Panquehue", "Papudo", "Petorca", "Puchuncaví", "Putaendo", "Quillota", "Quilpué", "Quintero", "Rinconada", "San Antonio", "San Esteban", "San Felipe", "Santa María", "Santo Domingo", "Valparaíso", "Villa Alemana", "Viña del Mar", "Zapallar"
-    ],
-    "Metropolitana de Santiago": [
-        "Alhué", "Buin", "Calera de Tango", "Cerrillos", "Cerro Navia", "Colina", "Conchalí", "Curacaví", "El Bosque", "El Monte", "Estación Central", "Huechuraba", "Independencia", "Isla de Maipo", "La Cisterna", "La Florida", "La Granja", "La Pintana", "La Reina", "Lampa", "Las Condes", "Lo Barnechea", "Lo Espejo", "Lo Prado", "Macul", "Maipú", "María Pinto", "Melipilla", "Ñuñoa", "Padre Hurtado", "Paine", "Pedro Aguirre Cerda", "Peñaflor", "Peñalolén", "Pirque", "Providencia", "Pudahuel", "Puente Alto", "Quilicura", "Quinta Normal", "Recoleta", "Renca", "San Bernardo", "San Joaquín", "San José de Maipo", "San Miguel", "San Pedro", "San Ramón", "Santiago", "Talagante", "Tiltil", "Vitacura"
-    ],
-    "Libertador General Bernardo O'Higgins": [
-        "Chépica", "Chimbarongo", "Codegua", "Coinco", "Coltauco", "Doñihue", "Graneros", "La Estrella", "Las Cabras", "Litueche", "Lolol", "Machalí", "Malloa", "Marchihue", "Mostazal", "Nancagua", "Navidad", "Olivar", "Palmilla", "Paredones", "Peralillo", "Peumo", "Pichidegua", "Pichilemu", "Placilla", "Pumanque", "Quinta de Tilcoco", "Rancagua", "Rengo", "Requínoa", "San Fernando", "San Vicente", "Santa Cruz"
-    ],
-    "Maule": [
-        "Cauquenes", "Chanco", "Colbún", "Constitución", "Curepto", "Curicó", "Empedrado", "Hualañé", "Licantén", "Linares", "Longaví", "Maule", "Molina", "Parral", "Pelarco", "Pelluhue", "Pencahue", "Rauco", "Retiro", "Río Claro", "Romeral", "Sagrada Familia", "San Clemente", "San Javier", "San Rafael", "Talca", "Teno", "Vichuquén", "Villa Alegre", "Yerbas Buenas"
-    ],
-    "Ñuble": [
-        "Bulnes", "Chillán", "Chillán Viejo", "Cobquecura", "Coelemu", "Coihueco", "El Carmen", "Ninhue", "Ñiquén", "Pemuco", "Pinto", "Portezuelo", "Quillón", "Quirihue", "Ránquil", "San Carlos", "San Fabián", "San Ignacio", "San Nicolás", "Treguaco", "Yungay"
-    ],
-    "Biobío": [
-        "Alto Biobío", "Antuco", "Arauco", "Cabrero", "Cañete", "Chiguayante", "Concepción", "Contulmo", "Coronel", "Curanilahue", "Florida", "Hualpén", "Hualqui", "Laja", "Lebu", "Los Álamos", "Los Ángeles", "Lota", "Mulchén", "Nacimiento", "Negrete", "Penco", "Quilaco", "Quilleco", "San Pedro de la Paz", "San Rosendo", "Santa Bárbara", "Santa Juana", "Talcahuano", "Tirúa", "Tomé", "Tucapel", "Yumbel"
-    ],
-    "La Araucanía": [
-        "Angol", "Carahue", "Cholchol", "Collipulli", "Cunco", "Curacautín", "Curarrehue", "Ercilla", "Freire", "Galvarino", "Gorbea", "Lautaro", "Loncoche", "Lonquimay", "Los Sauces", "Lumaco", "Melipeuco", "Nueva Imperial", "Padre Las Casas", "Perquenco", "Pitrufquén", "Pucón", "Purén", "Renaico", "Saavedra", "Temuco", "Teodoro Schmidt", "Toltén", "Traiguén", "Victoria", "Vilcún", "Villarrica"
-    ],
-    "Los Ríos": [
-        "Corral", "Futrono", "La Unión", "Lago Ranco", "Lanco", "Los Lagos", "Máfil", "Mariquina", "Paillaco", "Panguipulli", "Río Bueno", "Valdivia"
-    ],
-    "Los Lagos": [
-        "Ancud", "Calbuco", "Castro", "Chaitén", "Chonchi", "Cochamó", "Curaco de Vélez", "Dalcahue", "Fresia", "Frutillar", "Futaleufú", "Hualaihué", "Llanquihue", "Los Muermos", "Maullín", "Osorno", "Palena", "Puerto Montt", "Puerto Octay", "Puerto Varas", "Puqueldón", "Purranque", "Puyehue", "Queilén", "Quellón", "Quemchi", "Quinchao", "Río Negro", "San Juan de la Costa", "San Pablo"
-    ],
-    "Aysén del General Carlos Ibáñez del Campo": [
-        "Aysén", "Chile Chico", "Cisnes", "Cochrane", "Coyhaique", "Guaitecas", "Lago Verde", "O'Higgins", "Río Ibáñez", "Tortel"
-    ],
-    "Magallanes y de la Antártica Chilena": [
-        "Antártica", "Cabo de Hornos", "Laguna Blanca", "Natales", "Porvenir", "Primavera", "Punta Arenas", "Río Verde", "San Gregorio", "Timaukel", "Torres del Paine"
-    ]
-};
+// Mapa de datos con las 16 regiones y 346 comunas de Chile desde Python
+const COMUNAS_POR_REGION = JSON.parse(document.getElementById('comunas-data').textContent);
 
 document.addEventListener('DOMContentLoaded', function () {
     // Obtenemos los elementos de región y comuna en el DOM
@@ -139,38 +106,42 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!selectRegion || !selectComuna) return;
 
+    const placeholderReg = selectRegion.querySelector('option[value=""]');
+    if (placeholderReg) placeholderReg.textContent = 'Selecciona una región';
+
     // Capturamos el valor actual de comuna si estamos en modo edición o reenvío tras error
     const comunaGuardada = "{{ form.comuna.value|default:''|escapejs }}";
 
-    // Función que actualiza y desbloquea el selector de comunas
     function actualizarComunas(comunaPreseleccionada) {
         const region = selectRegion.value;
+        selectComuna.replaceChildren();
 
-        // Si el usuario no ha seleccionado ninguna región o la deja en blanco
         if (!region || !COMUNAS_POR_REGION[region]) {
-            // Esto bloquea el selector de comunas con estilo disabled
             selectComuna.disabled = true;
-            // Esto muestra el texto de espera cuando no hay región
-            selectComuna.innerHTML = '<option value="">Seleccione primero una región...</option>';
+            const optEspera = document.createElement('option');
+            optEspera.value = '';
+            optEspera.textContent = 'Primero selecciona una región';
+            selectComuna.appendChild(optEspera);
             return;
         }
 
-        // Esto desbloquea el select de comunas al elegir una región válida
         selectComuna.disabled = false;
-
-        // Obtenemos la lista de comunas de esa región
         const comunas = COMUNAS_POR_REGION[region];
 
-        // Construimos el HTML de las opciones
-        let htmlOpciones = '<option value="">Seleccione una comuna...</option>';
-        comunas.forEach(function (comuna) {
-            // Esto marca como selected la comuna previa si coincide
-            const selected = (comuna === comunaPreseleccionada) ? ' selected' : '';
-            htmlOpciones += `<option value="${comuna}"${selected}>${comuna}</option>`;
-        });
+        const optBase = document.createElement('option');
+        optBase.value = '';
+        optBase.textContent = 'Selecciona una comuna';
+        selectComuna.appendChild(optBase);
 
-        // Insertamos las opciones en el dropdown
-        selectComuna.innerHTML = htmlOpciones;
+        comunas.forEach(function (comuna) {
+            const opt = document.createElement('option');
+            opt.value = comuna;
+            opt.textContent = comuna;
+            if (comuna === comunaPreseleccionada) {
+                opt.selected = true;
+            }
+            selectComuna.appendChild(opt);
+        });
     }
 
     // Escuchamos el evento change para actualizar comunas cada vez que el usuario elija otra región
@@ -182,6 +153,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // Al cargar la página: si ya hay una región elegida (modo edición o reenvío), cargamos y seleccionamos la comuna
     if (selectRegion.value) {
         actualizarComunas(comunaGuardada);
+    } else {
+        actualizarComunas('');
     }
 });
 </script>

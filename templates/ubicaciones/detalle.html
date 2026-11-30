@@ -34,11 +34,10 @@
 <div class="alert alert--success" style="margin-bottom: 20px;">
     <svg class="icon"><use href="#i-circle-check"/></svg>
     <span>
-        <strong>Sesión Funcional (<code>request.session</code>):</strong> Esta ubicación (<em>{{ ubicacion.comuna }}, {{ ubicacion.region }}</em>) ha quedado registrada en tu sesión del servidor como <strong>"Último centro visualizado"</strong>.
+        <strong>Ubicación reciente:</strong> Has consultado <em>{{ ubicacion.comuna }}, {{ ubicacion.region }}</em> como tu <strong>"Último centro visualizado"</strong>.
     </span>
 </div>
 
-<!-- Centros de Acopio asociados a esta Ubicación -->
 <section class="panel" style="margin-bottom: 24px;">
     <header class="panel__head">
         <h2>Centros de Acopio en {{ ubicacion.comuna }}</h2>
@@ -54,7 +53,7 @@
                     <th>Nombre del Centro</th>
                     <th>Dirección</th>
                     <th>Capacidad (m³)</th>
-                    <th>Coordinador / Entidad</th>
+                    <th>Coordinador o Entidad</th>
                     <th>Estado</th>
                 </tr>
             </thead>
@@ -79,10 +78,9 @@
     {% endif %}
 </section>
 
-<!-- Emergencias / Catástrofes asociadas -->
 <section class="panel">
     <header class="panel__head">
-        <h2>Emergencias y Campañas en {{ ubicacion.comuna }} / {{ ubicacion.region }}</h2>
+        <h2>Emergencias y Campañas en {{ ubicacion.comuna }}, {{ ubicacion.region }}</h2>
         <span class="badge">{{ emergencias_zona|length }} evento{{ emergencias_zona|length|pluralize }}</span>
     </header>
 

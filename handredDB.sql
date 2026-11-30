@@ -1,243 +1,76 @@
--- phpMyAdmin SQL Dump
--- version 5.2.1
--- https://www.phpmyadmin.net/
+-- ============================================================================
+-- HandRed — Script SQL de Esquema Oficial (MySQL / MariaDB 10.4+)
+-- Alineado con Aplicacion/models.py y ProyectoEvaluacion/settings.py
+-- ============================================================================
+-- Base de datos configurada en Django: `handred` (charset utf8mb4).
+-- Reemplaza por completo el esquema heredado `handred1`.
 --
--- Servidor: 127.0.0.1
--- Tiempo de generación: 25-09-2026 a las 19:35:49
--- Versión del servidor: 10.4.32-MariaDB
--- Versión de PHP: 8.2.12
+-- Equivalencia entre modelos de Django (`Aplicacion/models.py`) y tablas SQL:
+--   - Aplicacion.Rol                -> `roles`
+--   - Aplicacion.Perfil             -> `aplicacion_perfil`
+--   - Aplicacion.LoginSecurityAudit -> `aplicacion_login_security_audit`
+--   - Aplicacion.Usuario            -> `usuarios`
+--   - Aplicacion.Ubicacion          -> `ubicaciones`
+--   - Aplicacion.CentroAcopio       -> `centros_acopio`
+--   - Aplicacion.Catastrofe         -> `Aplicacion_catastrofe`
+--   - Aplicacion.Donacion           -> `Aplicacion_donacion`
+--
+-- Nota de despliegue:
+--   Se incluye la definición compatible de `auth_user` para que las claves
+--   foráneas (`Aplicacion_donacion`, `aplicacion_perfil`,
+--   `aplicacion_login_security_audit`) se creen sin Error 150 incluso si
+--   phpMyAdmin o el cliente SQL mantiene `FOREIGN_KEY_CHECKS = 1`.
+--   Tras importar este archivo en MySQL/MariaDB, ejecutar:
+--     python manage.py migrate
+--   para generar el resto de las tablas nativas de Django (`django_session`, etc.).
+-- ============================================================================
 
-SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-START TRANSACTION;
+SET SQL_MODE = "STRICT_TRANS_TABLES,NO_AUTO_VALUE_ON_ZERO";
 SET time_zone = "+00:00";
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
 
+CREATE DATABASE IF NOT EXISTS `handred`
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_unicode_ci;
 
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
+USE `handred`;
 
---
--- Base de datos: `handred1`
---
+-- ----------------------------------------------------------------------------
+-- 0. Usuarios base de Django Auth (`auth_user`, requerida por FKs posteriores)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `auth_user` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `password` varchar(128) NOT NULL,
+  `last_login` datetime(6) DEFAULT NULL,
+  `is_superuser` tinyint(1) NOT NULL,
+  `username` varchar(150) NOT NULL,
+  `first_name` varchar(150) NOT NULL,
+  `last_name` varchar(150) NOT NULL,
+  `email` varchar(254) NOT NULL,
+  `is_staff` tinyint(1) NOT NULL,
+  `is_active` tinyint(1) NOT NULL,
+  `date_joined` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `centros_acopio`
---
-
-CREATE TABLE `centros_acopio` (
-  `id` int(11) NOT NULL,
-  `ubicacion_id` int(11) NOT NULL,
-  `coordinador_id` int(11) NOT NULL,
-  `nombre` varchar(150) NOT NULL,
-  `direccion` varchar(255) NOT NULL,
-  `capacidad_maxima_m3` decimal(8,2) DEFAULT NULL,
-  `estado` varchar(30) NOT NULL DEFAULT 'OPERATIVO'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `donaciones`
---
-
-CREATE TABLE `donaciones` (
-  `id` int(11) NOT NULL,
-  `evento_id` int(11) NOT NULL,
-  `usuario_id` int(11) NOT NULL,
-  `estado` varchar(30) NOT NULL DEFAULT 'REGISTRADA',
-  `fecha_registro` timestamp NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `donaciones_materiales`
---
-
-CREATE TABLE `donaciones_materiales` (
-  `donacion_id` int(11) NOT NULL,
-  `centro_acopio_id` int(11) NOT NULL,
-  `requerimiento_id` int(11) NOT NULL,
-  `envio_id` int(11) DEFAULT NULL,
-  `categoria_general` varchar(50) NOT NULL,
-  `subcategoria` varchar(50) NOT NULL,
-  `descripcion` varchar(200) NOT NULL,
-  `cantidad` decimal(8,2) NOT NULL,
-  `unidad_medida` varchar(20) NOT NULL,
-  `condicion_estado` varchar(30) NOT NULL,
-  `fecha_vencimiento` date DEFAULT NULL,
-  `requiere_refrigeracion` tinyint(1) DEFAULT 0,
-  `detalle_adicional` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`detalle_adicional`))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `donaciones_monetarias`
---
-
-CREATE TABLE `donaciones_monetarias` (
-  `donacion_id` int(11) NOT NULL,
-  `monto` decimal(12,2) NOT NULL,
-  `moneda` varchar(3) NOT NULL DEFAULT 'USD',
-  `monto_en_usd` decimal(12,2) NOT NULL,
-  `tasa_cambio_a_usd` decimal(12,6) NOT NULL DEFAULT 1.000000,
-  `metodo_pago` varchar(50) NOT NULL,
-  `comprobante_transaccion` varchar(100) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `envios_despacho`
---
-
-CREATE TABLE `envios_despacho` (
-  `id` int(11) NOT NULL,
-  `centro_acopio_id` int(11) NOT NULL,
-  `transportista_id` int(11) NOT NULL,
-  `evento_id` int(11) NOT NULL,
-  `fecha_salida` timestamp NULL DEFAULT NULL,
-  `fecha_entrega` timestamp NULL DEFAULT NULL,
-  `estado` varchar(30) NOT NULL DEFAULT 'PREPARACION'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `eventos`
---
-
-CREATE TABLE `eventos` (
-  `id` int(11) NOT NULL,
-  `ubicacion_id` int(11) NOT NULL,
-  `creado_por_usuario_id` int(11) NOT NULL,
-  `titulo` varchar(150) NOT NULL,
-  `descripcion` text NOT NULL,
-  `imagen_url` varchar(500) DEFAULT NULL,
-  `activa` tinyint(1) NOT NULL DEFAULT 1,
-  `fecha_ocurrencia` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `eventos_incendios`
---
-
-CREATE TABLE `eventos_incendios` (
-  `evento_id` int(11) NOT NULL,
-  `tipo_incendio` varchar(50) NOT NULL,
-  `hectareas_afectadas` decimal(8,2) NOT NULL DEFAULT 0.00,
-  `nivel_alerta` varchar(30) NOT NULL,
-  `viento_velocidad_kmh` decimal(5,2) DEFAULT NULL,
-  `humedad_porcentaje` decimal(5,2) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `eventos_inundaciones`
---
-
-CREATE TABLE `eventos_inundaciones` (
-  `evento_id` int(11) NOT NULL,
-  `causa` varchar(100) NOT NULL,
-  `nivel_agua_metros` decimal(4,2) NOT NULL,
-  `caudal_m3s` decimal(8,2) DEFAULT NULL,
-  `area_inundada_km2` decimal(6,2) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `eventos_terremotos`
---
-
-CREATE TABLE `eventos_terremotos` (
-  `evento_id` int(11) NOT NULL,
-  `magnitud` decimal(3,1) NOT NULL,
-  `profundidad_km` decimal(6,2) NOT NULL,
-  `epicentro_lat` decimal(9,6) NOT NULL,
-  `epicentro_long` decimal(9,6) NOT NULL,
-  `radio_afectacion_km` decimal(6,2) NOT NULL,
-  `alerta_tsunami` tinyint(1) NOT NULL DEFAULT 0
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `eventos_tsunamis`
---
-
-CREATE TABLE `eventos_tsunamis` (
-  `evento_id` int(11) NOT NULL,
-  `altura_ola_metros` decimal(4,2) NOT NULL,
-  `tiempo_arribo_estimado` timestamp NULL DEFAULT NULL,
-  `distancia_inundacion_costera_metros` decimal(6,2) DEFAULT NULL,
-  `alerta_vigente` tinyint(1) NOT NULL DEFAULT 1
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
-
--- --------------------------------------------------------
-
-
--- --------------------------------------------------------
-
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `requerimientos_evento`
---
-
-CREATE TABLE `requerimientos_evento` (
-  `id` int(11) NOT NULL,
-  `evento_id` int(11) NOT NULL,
-  `categoria` varchar(50) NOT NULL,
-  `descripcion_item` varchar(150) NOT NULL,
-  `cantidad_solicitada` decimal(8,2) NOT NULL,
-  `cantidad_reunida` decimal(8,2) NOT NULL DEFAULT 0.00,
-  `prioridad` varchar(20) NOT NULL DEFAULT 'ALTA'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `roles`
---
-
-CREATE TABLE `roles` (
-  `id` int(11) NOT NULL,
+-- ----------------------------------------------------------------------------
+-- 1. Roles del sistema (`Aplicacion.Rol` -> `roles`)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `roles` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `nombre` varchar(50) NOT NULL,
-  `descripcion` text DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+  `descripcion` longtext DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_roles_nombre` (`nombre`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `ubicaciones`
---
-
-CREATE TABLE `ubicaciones` (
-  `id` int(11) NOT NULL,
-  `region` varchar(100) NOT NULL,
-  `comuna` varchar(100) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `usuarios`
---
-
-CREATE TABLE `usuarios` (
-  `id` int(11) NOT NULL,
+-- ----------------------------------------------------------------------------
+-- 2. Usuarios operativos de dominio (`Aplicacion.Usuario` -> `usuarios`)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `usuarios` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `rol_id` int(11) NOT NULL,
   `username` varchar(150) NOT NULL,
   `email` varchar(150) NOT NULL,
@@ -246,257 +79,146 @@ CREATE TABLE `usuarios` (
   `apellidos` varchar(100) NOT NULL,
   `telefono` varchar(20) DEFAULT NULL,
   `activo` tinyint(1) NOT NULL DEFAULT 1,
-  `fecha_registro` timestamp NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+  `fecha_registro` datetime(6) NOT NULL DEFAULT current_timestamp(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_usuarios_username` (`username`),
+  UNIQUE KEY `uq_usuarios_email` (`email`),
+  KEY `idx_usuarios_rol_id` (`rol_id`),
+  CONSTRAINT `fk_usuarios_rol`
+    FOREIGN KEY (`rol_id`) REFERENCES `roles` (`id`)
+    ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Índices para tablas volcadas
---
+-- ----------------------------------------------------------------------------
+-- 3. Ubicaciones territoriales (`Aplicacion.Ubicacion` -> `ubicaciones`)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ubicaciones` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `region` varchar(100) NOT NULL,
+  `comuna` varchar(100) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_ubicaciones_region_comuna` (`region`, `comuna`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Indices de la tabla `centros_acopio`
---
-ALTER TABLE `centros_acopio`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `fk_centros_ubicacion` (`ubicacion_id`),
-  ADD KEY `fk_centros_coordinador` (`coordinador_id`);
+-- ----------------------------------------------------------------------------
+-- 4. Centros de acopio (`Aplicacion.CentroAcopio` -> `centros_acopio`)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `centros_acopio` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `ubicacion_id` int(11) NOT NULL,
+  `coordinador_id` int(11) NOT NULL,
+  `nombre` varchar(150) NOT NULL,
+  `direccion` varchar(255) NOT NULL,
+  `capacidad_maxima_m3` decimal(8,2) DEFAULT NULL,
+  `estado` varchar(30) NOT NULL DEFAULT 'OPERATIVO',
+  PRIMARY KEY (`id`),
+  KEY `idx_centros_ubicacion_id` (`ubicacion_id`),
+  KEY `idx_centros_coordinador_id` (`coordinador_id`),
+  CONSTRAINT `fk_centros_ubicacion`
+    FOREIGN KEY (`ubicacion_id`) REFERENCES `ubicaciones` (`id`)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_centros_coordinador`
+    FOREIGN KEY (`coordinador_id`) REFERENCES `usuarios` (`id`)
+    ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Indices de la tabla `donaciones`
---
-ALTER TABLE `donaciones`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `fk_donaciones_evento` (`evento_id`),
-  ADD KEY `fk_donaciones_usuario` (`usuario_id`);
+-- ----------------------------------------------------------------------------
+-- 5. Catástrofes y alertas (`Aplicacion.Catastrofe` -> `Aplicacion_catastrofe`)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `Aplicacion_catastrofe` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `titulo` varchar(150) NOT NULL,
+  `tipo` varchar(20) NOT NULL,
+  `ubicacion` varchar(100) NOT NULL,
+  `ubicacion_territorial_id` int(11) DEFAULT NULL,
+  `descripcion` longtext NOT NULL,
+  `imagen_url` varchar(200) NOT NULL,
+  `activa` tinyint(1) NOT NULL DEFAULT 1,
+  `fecha_ocurrencia` date NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_catastrofe_ubicacion_territorial_id` (`ubicacion_territorial_id`),
+  CONSTRAINT `fk_catastrofe_ubicacion_territorial`
+    FOREIGN KEY (`ubicacion_territorial_id`) REFERENCES `ubicaciones` (`id`)
+    ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Indices de la tabla `donaciones_materiales`
---
-ALTER TABLE `donaciones_materiales`
-  ADD PRIMARY KEY (`donacion_id`),
-  ADD KEY `fk_donaciones_mat_centro` (`centro_acopio_id`),
-  ADD KEY `fk_donaciones_mat_requerimiento` (`requerimiento_id`),
-  ADD KEY `fk_donaciones_mat_envio` (`envio_id`);
+-- ----------------------------------------------------------------------------
+-- 6. Donaciones (`Aplicacion.Donacion` -> `Aplicacion_donacion`)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `Aplicacion_donacion` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `catastrofe_id` bigint(20) NOT NULL,
+  `usuario_donante_id` int(11) DEFAULT NULL,
+  `nombre_donante` varchar(100) NOT NULL,
+  `correo_donante` varchar(254) NOT NULL,
+  `tipo` varchar(10) NOT NULL,
+  `monto_estimado` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `detalle_o_monto` varchar(200) NOT NULL,
+  `estado` varchar(20) NOT NULL DEFAULT 'REGISTRADA',
+  `fecha_registro` datetime(6) NOT NULL DEFAULT current_timestamp(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_donacion_catastrofe_id` (`catastrofe_id`),
+  KEY `idx_donacion_usuario_donante_id` (`usuario_donante_id`),
+  CONSTRAINT `fk_donacion_catastrofe`
+    FOREIGN KEY (`catastrofe_id`) REFERENCES `Aplicacion_catastrofe` (`id`)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_donacion_usuario_donante`
+    FOREIGN KEY (`usuario_donante_id`) REFERENCES `auth_user` (`id`)
+    ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Indices de la tabla `donaciones_monetarias`
---
-ALTER TABLE `donaciones_monetarias`
-  ADD PRIMARY KEY (`donacion_id`);
+-- ----------------------------------------------------------------------------
+-- 7. Perfil extendido de Django Auth (`Aplicacion.Perfil` -> `aplicacion_perfil`)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `aplicacion_perfil` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `rol` varchar(30) NOT NULL DEFAULT 'DONANTE',
+  `rut` varchar(20) DEFAULT NULL,
+  `telefono` varchar(20) DEFAULT NULL,
+  `organizacion` varchar(150) DEFAULT NULL,
+  `preferencia_notificaciones` tinyint(1) NOT NULL DEFAULT 1,
+  `intentos_fallidos` int(10) unsigned NOT NULL DEFAULT 0,
+  `ultimo_intento_fallido` datetime(6) DEFAULT NULL,
+  `bloqueado_hasta` datetime(6) DEFAULT NULL,
+  `is_banned` tinyint(1) NOT NULL DEFAULT 0,
+  `ip_ultimo_intento` char(39) DEFAULT NULL,
+  `fecha_actualizacion` datetime(6) NOT NULL DEFAULT current_timestamp(6) ON UPDATE current_timestamp(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_aplicacion_perfil_user_id` (`user_id`),
+  CONSTRAINT `fk_aplicacion_perfil_auth_user`
+    FOREIGN KEY (`user_id`) REFERENCES `auth_user` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Indices de la tabla `envios_despacho`
---
-ALTER TABLE `envios_despacho`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `fk_envios_centro` (`centro_acopio_id`),
-  ADD KEY `fk_envios_transportista` (`transportista_id`),
-  ADD KEY `fk_envios_evento` (`evento_id`);
+-- ----------------------------------------------------------------------------
+-- 8. Auditoría antifuerza bruta (`Aplicacion.LoginSecurityAudit` -> `aplicacion_login_security_audit`)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `aplicacion_login_security_audit` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) DEFAULT NULL,
+  `username` varchar(150) NOT NULL,
+  `ip_address` char(39) DEFAULT NULL,
+  `intentos_fallidos` int(10) unsigned NOT NULL DEFAULT 0,
+  `ultimo_fallo` datetime(6) DEFAULT NULL,
+  `estado_bloqueo` varchar(20) NOT NULL DEFAULT 'NORMAL',
+  `bloqueado_hasta` datetime(6) DEFAULT NULL,
+  `is_banned` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_login_audit_user_id` (`user_id`),
+  UNIQUE KEY `uq_login_audit_username` (`username`),
+  CONSTRAINT `fk_login_audit_auth_user`
+    FOREIGN KEY (`user_id`) REFERENCES `auth_user` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Indices de la tabla `eventos`
---
-ALTER TABLE `eventos`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `fk_eventos_ubicacion` (`ubicacion_id`),
-  ADD KEY `fk_eventos_creado_por` (`creado_por_usuario_id`);
+-- ----------------------------------------------------------------------------
+-- Datos base idempotentes de roles del sistema
+-- ----------------------------------------------------------------------------
+INSERT IGNORE INTO `roles` (`nombre`, `descripcion`) VALUES
+  ('ADMINISTRADOR', 'Administrador / Superadmin del sistema'),
+  ('COORDINADOR', 'Coordinador / Gestor de Centro de Acopio'),
+  ('TRANSPORTISTA', 'Transportista Logístico de Despachos'),
+  ('DONANTE', 'Donante / Voluntario Solidario');
 
---
--- Indices de la tabla `eventos_incendios`
---
-ALTER TABLE `eventos_incendios`
-  ADD PRIMARY KEY (`evento_id`);
-
---
--- Indices de la tabla `eventos_inundaciones`
---
-ALTER TABLE `eventos_inundaciones`
-  ADD PRIMARY KEY (`evento_id`);
-
---
--- Indices de la tabla `eventos_terremotos`
---
-ALTER TABLE `eventos_terremotos`
-  ADD PRIMARY KEY (`evento_id`);
-
---
--- Indices de la tabla `eventos_tsunamis`
---
-ALTER TABLE `eventos_tsunamis`
-  ADD PRIMARY KEY (`evento_id`);
-
-
-
-
---
--- Indices de la tabla `requerimientos_evento`
---
-ALTER TABLE `requerimientos_evento`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `fk_requerimientos_evento` (`evento_id`);
-
---
--- Indices de la tabla `roles`
---
-ALTER TABLE `roles`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `nombre` (`nombre`);
-
---
--- Indices de la tabla `ubicaciones`
---
-ALTER TABLE `ubicaciones`
-  ADD PRIMARY KEY (`id`);
-
---
--- Indices de la tabla `usuarios`
---
-ALTER TABLE `usuarios`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `username` (`username`),
-  ADD UNIQUE KEY `email` (`email`),
-  ADD KEY `fk_usuarios_rol` (`rol_id`);
-
---
--- AUTO_INCREMENT de las tablas volcadas
---
-
---
--- AUTO_INCREMENT de la tabla `centros_acopio`
---
-ALTER TABLE `centros_acopio`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `donaciones`
---
-ALTER TABLE `donaciones`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `envios_despacho`
---
-ALTER TABLE `envios_despacho`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `eventos`
---
-ALTER TABLE `eventos`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `requerimientos_evento`
---
-ALTER TABLE `requerimientos_evento`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `roles`
---
-ALTER TABLE `roles`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `ubicaciones`
---
-ALTER TABLE `ubicaciones`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `usuarios`
---
-ALTER TABLE `usuarios`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- Restricciones para tablas volcadas
---
-
---
--- Filtros para la tabla `centros_acopio`
---
-ALTER TABLE `centros_acopio`
-  ADD CONSTRAINT `fk_centros_coordinador` FOREIGN KEY (`coordinador_id`) REFERENCES `usuarios` (`id`) ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_centros_ubicacion` FOREIGN KEY (`ubicacion_id`) REFERENCES `ubicaciones` (`id`) ON UPDATE CASCADE;
-
---
--- Filtros para la tabla `donaciones`
---
-ALTER TABLE `donaciones`
-  ADD CONSTRAINT `fk_donaciones_evento` FOREIGN KEY (`evento_id`) REFERENCES `eventos` (`id`) ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_donaciones_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON UPDATE CASCADE;
-
---
--- Filtros para la tabla `donaciones_materiales`
---
-ALTER TABLE `donaciones_materiales`
-  ADD CONSTRAINT `fk_donaciones_mat_centro` FOREIGN KEY (`centro_acopio_id`) REFERENCES `centros_acopio` (`id`) ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_donaciones_mat_donacion` FOREIGN KEY (`donacion_id`) REFERENCES `donaciones` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_donaciones_mat_envio` FOREIGN KEY (`envio_id`) REFERENCES `envios_despacho` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_donaciones_mat_requerimiento` FOREIGN KEY (`requerimiento_id`) REFERENCES `requerimientos_evento` (`id`) ON UPDATE CASCADE;
-
---
--- Filtros para la tabla `donaciones_monetarias`
---
-ALTER TABLE `donaciones_monetarias`
-  ADD CONSTRAINT `fk_donaciones_monetarias_donacion` FOREIGN KEY (`donacion_id`) REFERENCES `donaciones` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
---
--- Filtros para la tabla `envios_despacho`
---
-ALTER TABLE `envios_despacho`
-  ADD CONSTRAINT `fk_envios_centro` FOREIGN KEY (`centro_acopio_id`) REFERENCES `centros_acopio` (`id`) ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_envios_evento` FOREIGN KEY (`evento_id`) REFERENCES `eventos` (`id`) ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_envios_transportista` FOREIGN KEY (`transportista_id`) REFERENCES `usuarios` (`id`) ON UPDATE CASCADE;
-
---
--- Filtros para la tabla `eventos`
---
-ALTER TABLE `eventos`
-  ADD CONSTRAINT `fk_eventos_creado_por` FOREIGN KEY (`creado_por_usuario_id`) REFERENCES `usuarios` (`id`) ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_eventos_ubicacion` FOREIGN KEY (`ubicacion_id`) REFERENCES `ubicaciones` (`id`) ON UPDATE CASCADE;
-
---
--- Filtros para la tabla `eventos_incendios`
---
-ALTER TABLE `eventos_incendios`
-  ADD CONSTRAINT `fk_incendios_evento` FOREIGN KEY (`evento_id`) REFERENCES `eventos` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
---
--- Filtros para la tabla `eventos_inundaciones`
---
-ALTER TABLE `eventos_inundaciones`
-  ADD CONSTRAINT `fk_inundaciones_evento` FOREIGN KEY (`evento_id`) REFERENCES `eventos` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
---
--- Filtros para la tabla `eventos_terremotos`
---
-ALTER TABLE `eventos_terremotos`
-  ADD CONSTRAINT `fk_terremotos_evento` FOREIGN KEY (`evento_id`) REFERENCES `eventos` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
---
--- Filtros para la tabla `eventos_tsunamis`
---
-ALTER TABLE `eventos_tsunamis`
-  ADD CONSTRAINT `fk_tsunamis_evento` FOREIGN KEY (`evento_id`) REFERENCES `eventos` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
-
-
-
---
--- Filtros para la tabla `requerimientos_evento`
---
-ALTER TABLE `requerimientos_evento`
-  ADD CONSTRAINT `fk_requerimientos_evento` FOREIGN KEY (`evento_id`) REFERENCES `eventos` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
---
--- Filtros para la tabla `usuarios`
---
-ALTER TABLE `usuarios`
-  ADD CONSTRAINT `fk_usuarios_rol` FOREIGN KEY (`rol_id`) REFERENCES `roles` (`id`) ON UPDATE CASCADE;
-COMMIT;
-
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+SET FOREIGN_KEY_CHECKS = 1;
